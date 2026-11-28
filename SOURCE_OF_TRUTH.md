@@ -91,3 +91,10 @@ Exact map dimensions, balance values, simulation rates, and generation probabili
 ## Room planning and construction
 
 Planning mode uses touch/mouse drag selection to define custom rectangular room footprints on the existing tile grid. Each plan has visible timber and stone requirements. Survivors harvest nearby world resources and deliver them to the plan before work progresses. Existing interior fixtures are selectable and dismantlable while planning; this is the foundation for a future full structure editor with placeable furniture, walls, doors, and fixtures.
+
+## Survivor needs and shared facilities
+
+- Every resident has a persistent sleep-need value that rises while awake and recovers while sleeping.
+- Beds are physical fixtures. A bed supports up to three residents through three staggered eight-hour sleep shifts; a resident without an assigned bed accumulates unmet sleep need.
+- Residents travel through the existing collision- and door-aware movement system to reach an assigned bed, sleep there, and resume their activities after their shift.
+- The Needs dashboard is a separate colony-wide interface showing residents, bed capacity, sleep pressure, assignments, and shortages. Other necessities are added as their physical facility systems are implemented.
