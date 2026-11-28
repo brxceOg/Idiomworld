@@ -410,8 +410,8 @@ function survivorWalkable(b,x,y){
   const items=b.contents||[];
   for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
    if((b.removedContents||[]).includes(i))continue;
-   const fx=i%b.w+.5,fy=Math.floor(i/b.w)+.5;
-   if(Math.abs(lx-fx)<.27&&Math.abs(ly-fy)<.27)return false;
+   const fx=i%b.w,fy=Math.floor(i/b.w);
+   if(Math.abs(lx-fx)<.34&&Math.abs(ly-fy)<.34)return false;
   }
  }
  return true;
@@ -609,8 +609,9 @@ function fixtureAt(wx,wy){
    const items=[['Enamel range',.38,.30,.38,.34],['Sink counter',1.23,.31,.42,.24],['Dining table',.925,.83,.55,.34],['Pantry shelving',3.10,.19,.28,.82],['Provision crate',2.85,1,.38,.28],['Sofa',.61,2.45,.82,.30],['Coffee table',.91,3.28,.38,.24],['Bed',2.54,2.26,.68,.92],['Bedside chest',3.37,2.17,.30,.34]];
    for(const [name,x,y,w,h] of items){
     if((b.removedFixtures||[]).includes(name))continue;
-    if(wx>=b.x+x-w*.2&&wx<=b.x+x+w*.2&&wy>=b.y+y-h*.2&&wy<=b.y+y+h*.2)
-     return{key:b.id+':'+name,name,building:b,type:'farmhouse',bounds:{x:b.x+x-w*.2,y:b.y+y-h*.2,w:w*.4,h:h*.4}};
+    const hitW=Math.max(.16,w*.36),hitH=Math.max(.16,h*.36),cx=b.x+x,cy=b.y+y;
+    if(Math.abs(wx-cx)<=hitW&&Math.abs(wy-cy)<=hitH)
+     return{key:b.id+':'+name,name,building:b,type:'farmhouse',bounds:{x:cx-hitW,y:cy-hitH,w:hitW*2,h:hitH*2}};
    }
   }else{
    const items=b.contents||[];
