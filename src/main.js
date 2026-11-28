@@ -268,6 +268,18 @@ function drawBuilding(b){
   ctx.strokeRect(left+s*.64,top+s*.035,s*.58,s*.075);
   ctx.beginPath();ctx.moveTo(left+s*.93,top+s*.035);ctx.lineTo(left+s*.93,top+s*.11);ctx.stroke();
   ctx.fillStyle='#8d7758';ctx.fillRect(left+s*1.76,top+s*3.54,s*.28,s*.12);
+  // Dismantled fixtures leave visible floor space rather than reappearing on redraw.
+  const removed=b.removedFixtures||[],patches={
+   'Enamel range':[.38,.30,.38,.34],'Sink counter':[1.23,.31,.42,.24],
+   'Dining table':[.925,.83,.55,.34],'Pantry shelving':[3.10,.19,.28,.82],
+   'Provision crate':[2.85,1,.38,.28],'Sofa':[.61,2.45,.82,.30],
+   'Coffee table':[.91,3.28,.38,.24],'Bed':[2.54,2.26,.68,.92],
+   'Bedside chest':[3.37,2.17,.30,.34]
+  };
+  for(const name of removed){const r=patches[name];if(!r)continue;
+   ctx.fillStyle='#958b77';ctx.fillRect(left+s*r[0],top+s*r[1],s*r[2],s*r[3]);
+   ctx.strokeStyle='rgba(55,49,40,.16)';ctx.strokeRect(left+s*r[0],top+s*r[1],s*r[2],s*r[3]);
+  }
  }else{
   // Industrial and motel fixtures retain their own existing material-specific rendering.
   const items=b.contents||[];
