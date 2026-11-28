@@ -200,7 +200,8 @@ function drawBlueprints(){
 }
 function drawBuildingStructure(b){
  const s=26*cam.z,left=iso(b.x,b.y).x-s/2,top=iso(b.x,b.y).y-s/2;
- const wallRuns=b.layers?.walls||[];
+ const showInterior=selected?.id===b.id||world.headquarters===b.id;
+ const wallRuns=(b.layers?.walls||[]).filter(run=>showInterior||run.id.startsWith('outer-'));
  for(const run of wallRuns){
   const openings=(b.layers?.doorways||[]).filter(d=>d.wallId===run.id);
   const horizontal=run.axis==='horizontal',fixed=horizontal?top+run.at*s:left+run.at*s;
@@ -217,6 +218,7 @@ function drawBuildingStructure(b){
   }
  }
  for(const d of b.layers?.doors||[]){
+  if(!showInterior&&!d.exterior)continue;
   const dx=left+d.x*s,dy=top+d.y*s,half=s*.39,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
   ctx.lineWidth=Math.max(1.1,cam.z*2.2);ctx.lineCap='round';
   ctx.fillStyle='#332f27';ctx.strokeStyle='#332f27';
