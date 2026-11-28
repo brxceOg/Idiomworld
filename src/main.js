@@ -206,7 +206,7 @@ function drawBuildingStructure(b){
   const openings=(b.layers?.doorways||[]).filter(d=>d.wallId===run.id);
   const horizontal=run.axis==='horizontal',fixed=horizontal?top+run.at*s:left+run.at*s;
   const intervals=[];let cursor=run.start;
-  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.39})).sort((a,b)=>a.center-b.center);
+  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.55})).sort((a,b)=>a.center-b.center);
   for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
   if(cursor<run.end)intervals.push([cursor,run.end]);
   for(const [a,z] of intervals){
@@ -219,24 +219,24 @@ function drawBuildingStructure(b){
  }
  for(const d of b.layers?.doors||[]){
   if(!showInterior&&!d.exterior)continue;
-  const dx=left+d.x*s,dy=top+d.y*s,half=s*.39,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
+  const dx=left+d.x*s,dy=top+d.y*s,half=s*.55,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
   ctx.lineWidth=Math.max(1.1,cam.z*2.2);ctx.lineCap='round';
   ctx.fillStyle='#332f27';ctx.strokeStyle='#332f27';
   if(d.orientation==='horizontal'){
    ctx.fillRect(dx-half-s*.025,dy-s*.105,s*.05,s*.21);ctx.fillRect(dx+half-s*.025,dy-s*.105,s*.05,s*.21);
    const hingeX=dx-half,hingeY=dy;
    ctx.strokeStyle=d.exterior?'#b18d5e':'#96734f';ctx.lineWidth=Math.max(2,cam.z*5);
-   ctx.beginPath();ctx.moveTo(hingeX,hingeY);ctx.lineTo(hingeX+Math.cos(angle)*s*.78,hingeY+Math.sin(angle)*s*.78);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(hingeX,hingeY);ctx.lineTo(hingeX+Math.cos(angle)*s*.96,hingeY+Math.sin(angle)*s*.96);ctx.stroke();
    ctx.strokeStyle='rgba(231,207,165,.8)';ctx.lineWidth=Math.max(.7,cam.z);
-   ctx.beginPath();ctx.moveTo(hingeX+Math.cos(angle)*s*.12,hingeY+Math.sin(angle)*s*.12);ctx.lineTo(hingeX+Math.cos(angle)*s*.68,hingeY+Math.sin(angle)*s*.68);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(hingeX+Math.cos(angle)*s*.12,hingeY+Math.sin(angle)*s*.12);ctx.lineTo(hingeX+Math.cos(angle)*s*.84,hingeY+Math.sin(angle)*s*.84);ctx.stroke();
    ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(hingeX,hingeY,Math.max(1,s*.045),0,TAU);ctx.fill();
   }else{
    ctx.fillRect(dx-s*.105,dy-half-s*.025,s*.21,s*.05);ctx.fillRect(dx-s*.105,dy+half-s*.025,s*.21,s*.05);
    const hingeX=dx,hingeY=dy-half;
    ctx.strokeStyle=d.exterior?'#b18d5e':'#96734f';ctx.lineWidth=Math.max(2,cam.z*5);
-   ctx.beginPath();ctx.moveTo(hingeX,hingeY);ctx.lineTo(hingeX+Math.sin(angle)*s*.78,hingeY+Math.cos(angle)*s*.78);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(hingeX,hingeY);ctx.lineTo(hingeX+Math.sin(angle)*s*.96,hingeY+Math.cos(angle)*s*.96);ctx.stroke();
    ctx.strokeStyle='rgba(231,207,165,.8)';ctx.lineWidth=Math.max(.7,cam.z);
-   ctx.beginPath();ctx.moveTo(hingeX+Math.sin(angle)*s*.12,hingeY+Math.cos(angle)*s*.12);ctx.lineTo(hingeX+Math.sin(angle)*s*.68,hingeY+Math.cos(angle)*s*.68);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(hingeX+Math.sin(angle)*s*.12,hingeY+Math.cos(angle)*s*.12);ctx.lineTo(hingeX+Math.sin(angle)*s*.84,hingeY+Math.cos(angle)*s*.84);ctx.stroke();
    ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(hingeX,hingeY,Math.max(1,s*.045),0,TAU);ctx.fill();
   }
  }
