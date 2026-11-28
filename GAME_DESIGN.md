@@ -184,3 +184,7 @@ Full colony AI, complete construction economy, crafting chains, advanced combat,
 Sleep pressure accumulates over waking hours and recovers during sleep. Physical beds provide three staggered eight-hour shifts per in-game day, giving each bed a maximum scheduled capacity of three residents. Residents are assigned to a bed and shift; those beyond available capacity are shown as unassigned and continue accumulating sleep pressure. Sleep behavior uses the existing building-local pathfinding and animated door traversal. The colony-wide Needs dashboard exposes resident sleep state and facility capacity.
 
 When a building is over capacity, the scheduled bed slots rotate among residents each in-game day. This shares limited sleep access over time instead of permanently assigning the available beds to the same few survivors.
+
+### Camera controls
+
+Touch camera zoom is performed with a two-finger pinch gesture. There are no dedicated zoom-in or zoom-out buttons; CENTER remains available to recenter the map.
