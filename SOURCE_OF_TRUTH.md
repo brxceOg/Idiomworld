@@ -6,7 +6,7 @@ This is the authoritative record of agreed project direction. Update it when a d
 
 - Title: **AFTERMATH**
 - Genre: post-apocalyptic colony management and survival simulation.
-- Perspective: isometric 2D; illustrated, hand-painted visual direction.
+- Perspective: orthographic top-down tile map in the spirit of colony simulators; illustrated, hand-painted visual direction.
 - Structure: open-ended colony survival, with no fixed ending.
 - Primary platform: mobile browsers, especially iPhone Safari.
 - Hosting: GitHub Pages.
@@ -45,6 +45,13 @@ Generate coherent regions rather than unrelated random objects. World ingredient
 - Lore, artifacts, exploration, factions, trade, and discoveries.
 
 These are long-term pillars, not commitments to implement every system in the first build.
+
+## Colony map and construction gate
+
+- The playable colony view is a top-down, tile-aligned map. Buildings occupy real grid cells; floors, walls, doors, furniture, and colonists share that same coordinate system.
+- Interiors are rendered in-world, not as transparent overlays or separate abstract room cards. The selected/active structure uses a roof-hidden cutaway with opaque floors and walls so colonists and furniture are visible.
+- During initial scouting, players may inspect the ruins and compare candidate headquarters, but construction and blueprint tools remain unavailable.
+- Construction becomes available only after a headquarters is selected and the survivors take possession. New structures and additions are planned on the same grid and can connect to existing buildings.
 
 ## Construction principle
 
