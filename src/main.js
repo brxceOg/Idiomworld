@@ -172,7 +172,6 @@ function drawBlueprints(){
    ctx.fillStyle='#d7e6c4';ctx.strokeText(status,p.x,p.y+13*cam.z);ctx.fillText(status,p.x,p.y+13*cam.z);
   }
   ctx.restore();}
- }
 }
 function drawBuilding(b){
  const s=26*cam.z,x0=b.x,y0=b.y,w=b.w,h=b.h,selectedHere=selected?.id===b.id||world.headquarters===b.id;
