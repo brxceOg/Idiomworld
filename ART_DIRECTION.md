@@ -38,6 +38,8 @@ Avoid generic damage overlays that contradict component data. If only one wall i
 
 Render rooms directly in the colony map. The selected/active structure uses a roof-hidden cutaway: opaque floors, solid walls, door openings, furniture, and visible survivors on the same tile grid. Do not use transparent building overlays or detached schematic interior screens.
 
+Wall collision and pathfinding must use the same building-local coordinates as the rendered wall segments. Survivors cannot pass through solid wall runs. Door leaves pivot visibly open before a survivor crosses and swing closed after the survivor clears the threshold. Draw structural walls and animated door leaves above survivors in the cutaway view.
+
 ## Survivors
 
 Survivors need distinct silhouettes, readable clothing and equipment, and enough variation to identify individuals at normal gameplay zoom. Use clothing, hair, carried items, color, and silhouette; do not rely on tiny facial details alone. Keep proportions, scale, animation pivots, and movement direction consistent.
