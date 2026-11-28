@@ -40,12 +40,32 @@ function makePeople(r){const names=[];while(names.length<8){let n=pick(r,firstNa
 function sixty(){return 60}
 function makeWallScar(seed,index){
  const salt=Math.floor(visualHash(seed||1,index,131)*0x7fffffff),r=rng(salt||1);
- const count=7+Math.floor(r()*6),points=[];
- for(let i=0;i<count;i++){const angle=-Math.PI/2+i/count*Math.PI*2+(r()-.5)*.24,radius=.26+r()*.24;points.push([Math.cos(angle)*radius,Math.sin(angle)*radius])}
- const cracks=[],branches=1+Math.floor(r()*4);
- for(let i=0;i<branches;i++){const side=r()<.5?-1:1,start=-.42+r()*.84,drift=(r()-.5)*.46;cracks.push([[start,side*(.08+r()*.1)],[start+drift*.45,side*(.12+r()*.18)],[start+drift,side*(.2+r()*.28)]])}
- const chips=Array.from({length:1+Math.floor(r()*4)},()=>[(r()-.5)*.82,(r()-.5)*.72,.018+r()*.035]);
- return{kind:r()<.48?'fracture':'plaster',points,cracks,chips,rotation:(r()-.5)*.7,roughness:.7+r()*.8,light:r()<.5?0:1};
+ const type=Math.floor(r()*6),rough=.72+r()*.62;
+ const poly=(n,rx,ry)=>Array.from({length:n},(_,i)=>{const a=-Math.PI/2+i/n*Math.PI*2+(r()-.5)*.34,k=.62+r()*.55;return[Math.cos(a)*rx*k,Math.sin(a)*ry*k]});
+ const paths=[],chips=[];
+ if(type===0){ // Long, thin wandering fracture with several short side branches.
+  const drift=(r()-.5)*.38;
+  paths.push([[-.55,-.34],[ -.25,-.12],[.02,drift],[.24,.22],[.52,.4]]);
+  for(let i=0;i<3;i++){const x=-.28+i*.27;paths.push([[x,drift+x*.45],[x-.12,drift+x*.45-(r()-.5)*.5]])}
+ }else if(type===1){ // Starburst: several cracks radiate from one impact point.
+  const cx=(r()-.5)*.2,cy=(r()-.5)*.2;
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2+(r()-.5)*.28,len=.32+r()*.32;paths.push([[cx,cy],[cx+Math.cos(a)*len*.55,cy+Math.sin(a)*len*.55],[cx+Math.cos(a)*len,cy+Math.sin(a)*len]])}
+ }else if(type===2){ // Broad, jagged plaster loss.
+  poly(11,.56,.48).forEach(p=>{}); 
+ }else if(type===3){ // Tall narrow split with offset branches.
+  paths.push([[-.08,-.58],[.06,-.28],[-.04,.02],[.12,.31],[.02,.58]]);
+  for(let i=0;i<4;i++){const y=-.38+i*.24;paths.push([[.02,y],[.25+(r()*.2),y+(r()-.5)*.15]])}
+ }else if(type===4){ // Cluster of separate impact pits, not one continuous scar.
+  for(let i=0;i<4;i++)chips.push([(r()-.5)*.82,(r()-.5)*.78,.06+r()*.08]);
+  paths.push([[-.4,.15],[-.25,.05],[-.1,.1]]);
+ }else{ // Large corner spall with a broken diagonal edge.
+  paths.push([[-.56,-.5],[-.18,-.34],[.02,-.06],[.3,.12],[.55,.42]]);
+  paths.push([[-.18,-.34],[-.34,-.04],[-.42,.22]]);
+  chips.push([.34,-.34,.09],[-.34,.34,.07]);
+ }
+ const outline=type===2?poly(12,.58,.48):type===5?[[-.6,-.58],[-.12,-.48],[.18,-.22],[.58,.12],[.42,.58],[-.12,.42],[-.5,.18]]:type===4?[]:poly(8,.44,.38);
+ if(type===2)for(let i=0;i<3;i++)chips.push([(r()-.5)*.8,(r()-.5)*.7,.035+r()*.04]);
+ return{type,rough,outline,paths,chips,rotation:(r()-.5)*.8,shade:Math.floor(r()*3)};
 }
 function ensureBuildingLayers(b){
  const fixtures=[],add=(id,name,x,y,w,h,kind)=>fixtures.push({id,name,x,y,w,h,kind});
@@ -84,7 +104,7 @@ function ensureBuildingLayers(b){
  // Persist deterministic wear on EVERY wall run. Door openings are excluded,
  // but each remaining wall interval receives its own damage indicator.
  // Lower condition increases both the number of scars per interval and severity.
- if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition||b.layers.wallDamageVersion!==4){
+ if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition||b.layers.wallDamageVersion!==5){
   const condition=clamp(Number(b.condition)||0,0,100),damage=clamp((92-condition)/62,0,1);
   const marks=[];
   if(condition<92){
@@ -118,7 +138,7 @@ function ensureBuildingLayers(b){
   }
   b.layers.wallDamage=marks;
   b.layers.wallDamageCondition=b.condition;
-  b.layers.wallDamageVersion=4;
+  b.layers.wallDamageVersion=5;
  }
  // Retire the previous single-wall marker from older saves.
  delete b.layers.structuralDamage;
@@ -276,20 +296,35 @@ function drawBuildingStructure(b){
   for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
   if(cursor<run.end)intervals.push([cursor,run.end]);
   for(const [a,z] of intervals){
-   const px=horizontal?left+a*s:fixed-s*.08,py=horizontal?fixed-s*.08:top+a*s,ww=horizontal?(z-a)*s:s*.16,hh=horizontal?s*.16:(z-a)*s;
-   ctx.fillStyle='rgba(24,28,23,.32)';ctx.fillRect(px+1*cam.z,py+s*.055,ww,hh);
-   ctx.fillStyle='#55574b';ctx.fillRect(px,py,ww,hh);
-   ctx.fillStyle='#a49a7e';if(horizontal)ctx.fillRect(px,py,ww,Math.max(1.4*cam.z,s*.035));else ctx.fillRect(px,py,Math.max(1.4*cam.z,s*.035),hh);
-   ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
-   for(const mark of (b.layers?.wallDamage||[])){
-    if(mark.wallId!==run.id)continue;
-    const markPosition=run.start+mark.along*(run.end-run.start);
-    if(markPosition<a+.12||markPosition>z-.12)continue;
-    const t=clamp((markPosition-a)/Math.max(.001,z-a),0,1),severity=mark.severity||.25;
-    const cx=horizontal?px+ww*t:px+ww*.5,cy=horizontal?py+hh*.5:py+hh*t;
-    const segmentLength=horizontal?ww:hh,scarLength=Math.min(segmentLength*(.32+.28*(mark.scale||1)),s*(.15+.38*severity)*(mark.scale||1));
-    const scarWidth=(horizontal?hh:ww)*(.42+.38*(mark.scale||1));
-    const point=(along,across)=>horizontal?{x:cx+along,y:cy+across}:{x:cx+across,y:cy+along};
+   const px=horizontal?left+a*s:fixed-s*.08,py=horizontal?fixed-s*.08:top+a*s,w    const g=mark.geometry||makeWallScar(b.seed||1,Math.round(mark.along*10000));
+    const lean=mark.lean||1;
+    ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
+    const local=(u,v)=>point(u*scarLength*lean,v*scarWidth);
+    const fillPatch=(points,color)=>{if(!points.length)return;ctx.beginPath();points.forEach(([u,v],i)=>{const p=local(u*g.rough,v*g.rough);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fillStyle=color;ctx.fill()};
+    if(g.type===0){ // Hairline branching crack only.
+     ctx.strokeStyle='#292820';ctx.lineWidth=Math.max(.8,1.15*cam.z);ctx.lineCap='round';
+     for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+    }else if(g.type===1){ // Radial fracture with a dark impact center.
+     ctx.strokeStyle='#302d25';ctx.lineWidth=Math.max(.8,1.35*cam.z);ctx.lineCap='round';
+     for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+     const p=local(0,0);ctx.fillStyle='#373329';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(1.2,2.1*cam.z),0,TAU);ctx.fill();
+    }else if(g.type===2){ // Exposed plaster: wide chipped island with a pale broken rim.
+     fillPatch(g.outline,'#514a3c');ctx.strokeStyle='#c1ad88';ctx.lineWidth=Math.max(.8,1.1*cam.z);
+     ctx.beginPath();g.outline.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.stroke();
+    }else if(g.type===3){ // Long vertical split, visibly unlike a branching or chipped patch.
+     ctx.strokeStyle='#272820';ctx.lineWidth=Math.max(1,1.6*cam.z);ctx.lineCap='square';
+     for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+     ctx.strokeStyle='#b5a17d';ctx.lineWidth=Math.max(.6,.8*cam.z);const p=local(-.04,-.02),q=local(.12,.31);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+    }else if(g.type===4){ // Multiple separated round pockmarks.
+     for(const [u,v,radius] of g.chips){const p=local(u,v);ctx.fillStyle='#373329';ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(1,radius*scarLength),Math.max(1,radius*scarWidth),g.rotation,0,TAU);ctx.fill();ctx.strokeStyle='#b9a583';ctx.lineWidth=Math.max(.55,.75*cam.z);ctx.stroke()}
+     ctx.strokeStyle='#302d25';ctx.lineWidth=Math.max(.6,.85*cam.z);for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+    }else{ // Missing corner / diagonal plaster spall.
+     fillPatch(g.outline,'#484236');ctx.strokeStyle='#c1aa82';ctx.lineWidth=Math.max(.8,1.15*cam.z);
+     ctx.beginPath();g.outline.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.stroke();
+     ctx.strokeStyle='#2c2922';ctx.lineWidth=Math.max(.8,1.2*cam.z);for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+    }
+    for(const [u,v,radius] of g.chips){const p=local(u,v);ctx.fillStyle='#c0ad8d';ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(.7,radius*scarLength),Math.max(.7,radius*scarWidth),g.rotation,0,TAU);ctx.fill()}
+    ctx.restore();s,y:cy+along};
     const geometry=mark.geometry||makeWallScar(b.seed||1,Math.round(mark.along*10000));
     const lean=mark.lean||1;
     ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
