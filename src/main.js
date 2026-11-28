@@ -218,33 +218,47 @@ function drawBuilding(b){
    ctx.strokeStyle='#3d3931';ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
   };
   const jar=(x,y,r,color)=>{ctx.fillStyle='rgba(25,29,24,.24)';ctx.beginPath();ctx.ellipse(x+cam.z,y+r*.9,r*1.1,r*.45,0,0,TAU);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.fillStyle='rgba(238,220,174,.5)';ctx.fillRect(x-r*.35,y-r*.8,r*.7,Math.max(1,cam.z));};
-  // Kitchen — enamel range, sink counter and a small family table.
-  cabinet(left+s*.72,top+s*.48,s*.88,s*.34,'#665f50');
-  ctx.fillStyle='#343b37';ctx.fillRect(left+s*.36,top+s*.30,s*.42,s*.34);
-  ctx.strokeStyle='#c1b89e';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.36,top+s*.30,s*.42,s*.34);
-  ctx.fillStyle='#202925';for(const [ox,oy] of [[.45,.38],[.68,.38],[.45,.55],[.68,.55]]){ctx.beginPath();ctx.arc(left+s*ox,top+s*oy,s*.055,0,TAU);ctx.fill();ctx.strokeStyle='#8b8d7d';ctx.stroke();}
-  ctx.fillStyle='#b8c1b7';ctx.fillRect(left+s*1.18,top+s*.31,s*.5,s*.27);
-  ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(left+s*1.43,top+s*.44,s*.12,s*.075,0,0,TAU);ctx.fill();
-  table(left+s*1.08,top+s*1.48,s*.78,s*.48);
-  // Pantry — open timber shelving with jars, tins and stacked provisions.
-  cabinet(left+s*3.05,top+s*.48,s*.34,s*1.18,'#594b39');
-  for(let j=0;j<3;j++){const yy=top+s*(.14+j*.36);ctx.strokeStyle='#b99a6c';ctx.lineWidth=Math.max(1,1.2*cam.z);ctx.beginPath();ctx.moveTo(left+s*2.86,yy);ctx.lineTo(left+s*3.24,yy);ctx.stroke();jar(left+s*(2.94+(j%2)*.16),yy-s*.09,s*.065,['#a9a16e','#9d7755','#b7a36d'][j]);}
-  ctx.fillStyle='#9b7950';ctx.fillRect(left+s*2.72,top+s*1.42,s*.5,s*.36);
-  ctx.strokeStyle='#d0ad78';ctx.strokeRect(left+s*2.72,top+s*1.42,s*.5,s*.36);
-  // Living room — worn rug, two-seat sofa and low coffee table.
-  ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.28,top+s*2.42,s*1.42,s*1.12);
-  ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.32,top+s*2.46,s*1.34,s*1.04);
-  cabinet(left+s*.94,top+s*2.72,s*1.05,s*.38,'#6b5949');
-  ctx.fillStyle='#b5a184';ctx.fillRect(left+s*.48,top+s*2.57,s*.25,s*.18);ctx.fillRect(left+s*1.14,top+s*2.57,s*.25,s*.18);
-  table(left+s*1.0,top+s*3.3,s*.58,s*.36);
-  // Bedroom — a proper bed, pillow, blanket and bedside chest.
-  bed(left+s*2.82,top+s*2.82,s*.88,s*1.18);
-  cabinet(left+s*2.28,top+s*2.48,s*.42,s*.48,'#71583f');
-  // Farmhouse identity details: a window, wall-mounted hooks and a boot tray.
-  ctx.fillStyle='#668078';ctx.fillRect(left+s*.58,top-s*.035,s*.68,s*.12);
-  ctx.strokeStyle='#d4c39e';ctx.lineWidth=Math.max(1,1.2*cam.z);ctx.strokeRect(left+s*.58,top-s*.035,s*.68,s*.12);
-  ctx.beginPath();ctx.moveTo(left+s*.92,top);ctx.lineTo(left+s*.92,top+s*.12);ctx.stroke();
-  ctx.fillStyle='#8d7758';ctx.fillRect(left+s*2.55,top+s*3.55,s*.34,s*.18);
+  // Keep fixtures inset from the perimeter and leave clear circulation through each room.
+  // Kitchen: compact appliances sit against the north wall; the dining table stays off the doorway.
+  cabinet(left+s*.72,top+s*.48,s*.66,s*.28,'#665f50');
+  ctx.fillStyle='#343b37';ctx.fillRect(left+s*.38,top+s*.30,s*.38,s*.34);
+  ctx.strokeStyle='#c1b89e';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.38,top+s*.30,s*.38,s*.34);
+  ctx.fillStyle='#202925';
+  for(const [ox,oy] of [[.45,.38],[.68,.38],[.45,.55],[.68,.55]]){
+   ctx.beginPath();ctx.arc(left+s*ox,top+s*oy,s*.045,0,TAU);ctx.fill();
+   ctx.strokeStyle='#8b8d7d';ctx.stroke();
+  }
+  ctx.fillStyle='#b8c1b7';ctx.fillRect(left+s*1.23,top+s*.31,s*.42,s*.24);
+  ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(left+s*1.44,top+s*.43,s*.095,s*.06,0,0,TAU);ctx.fill();
+  table(left+s*1.28,top+s*1.34,s*.55,s*.34);
+  // Pantry: a narrow shelf and a single provision crate, both pulled away from the walls.
+  cabinet(left+s*3.24,top+s*.60,s*.28,s*.82,'#594b39');
+  for(let j=0;j<3;j++){
+   const yy=top+s*(.28+j*.28);
+   ctx.strokeStyle='#b99a6c';ctx.lineWidth=Math.max(1,1.2*cam.z);
+   ctx.beginPath();ctx.moveTo(left+s*3.08,yy);ctx.lineTo(left+s*3.40,yy);ctx.stroke();
+   jar(left+s*(3.15+(j%2)*.13),yy-s*.075,s*.052,['#a9a16e','#9d7755','#b7a36d'][j]);
+  }
+  ctx.fillStyle='#9b7950';ctx.fillRect(left+s*2.72,top+s*1.43,s*.38,s*.28);
+  ctx.strokeStyle='#d0ad78';ctx.strokeRect(left+s*2.72,top+s*1.43,s*.38,s*.28);
+  // Living room: a restrained rug, sofa and low table leave an open route from the doorway.
+  ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);
+  ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);
+  ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82);
+  cabinet(left+s*1.02,top+s*2.60,s*.82,s*.30,'#6b5949');
+  ctx.fillStyle='#b5a184';
+  ctx.fillRect(left+s*.63,top+s*2.48,s*.22,s*.14);
+  ctx.fillRect(left+s*1.20,top+s*2.48,s*.22,s*.14);
+  table(left+s*1.18,top+s*3.36,s*.46,s*.26);
+  // Bedroom: bed is inset from both walls; the bedside chest is beside, not beneath, it.
+  bed(left+s*2.88,top+s*2.72,s*.68,s*.92);
+  cabinet(left+s*3.52,top+s*2.34,s*.30,s*.34,'#71583f');
+  // Window sill and entry tray are kept shallow so neither consumes a walking tile.
+  ctx.fillStyle='#668078';ctx.fillRect(left+s*.64,top+s*.035,s*.58,s*.075);
+  ctx.strokeStyle='#d4c39e';ctx.lineWidth=Math.max(1,1.2*cam.z);
+  ctx.strokeRect(left+s*.64,top+s*.035,s*.58,s*.075);
+  ctx.beginPath();ctx.moveTo(left+s*.93,top+s*.035);ctx.lineTo(left+s*.93,top+s*.11);ctx.stroke();
+  ctx.fillStyle='#8d7758';ctx.fillRect(left+s*1.76,top+s*3.54,s*.28,s*.12);
  }else{
   // Industrial and motel fixtures retain their own existing material-specific rendering.
   const items=b.contents||[];
@@ -326,7 +340,7 @@ function updateMeta(){$('biome-label').textContent=world.biome.name;$('seed-labe
 function renderSurvivors(){$('survivor-strip').innerHTML=world.people.map(p=>`<span class="survivor-token" title="${p.name} · ${p.role}">${p.name.split(' ')[0].slice(0,1)}<small style="font-size:7px;position:absolute;bottom:2px;right:3px;opacity:.7">${p.id+1}</small></span>`).join('')}
 function inspect(b){selected=b;viewMode='world';syncModeUI(); $('empty-state').hidden=true;$('building-state').hidden=false;$('claimed-state').hidden=true;$('inspect-kicker').textContent='BUILDING ASSESSMENT';$('building-type').textContent='ABANDONED '+b.type.toUpperCase();$('building-name').textContent=b.name;$('building-desc').textContent=b.desc;$('condition-chip').textContent=b.condition>78?'WORN BUT SOUND':b.condition>58?'DAMAGED':'SEVERELY DAMAGED';$('condition-chip').style.borderColor=b.condition<55?'#bd7768':'#a47c59';$('stats-grid').innerHTML=`<div class="stat"><strong>${b.condition}%</strong><span>STRUCTURE</span></div><div class="stat"><strong>${b.rooms.length}</strong><span>ROOMS / AREAS</span></div><div class="stat"><strong>${b.repair}d</strong><span>REPAIR EST.</span></div>`;$('contents-list').innerHTML=b.contents.map(x=>`<span class="tag">${x}</span>`).join('');$('hazard-list').innerHTML=b.risks.map(x=>`<div class="concern">${x}</div>`).join('');$('potential-text').textContent=b.potential;$('claim-btn').hidden=!!world.headquarters;$('claim-btn').textContent='MAKE THIS OUR HEADQUARTERS ↗';draw()}
 function showIntro(){selected=null;viewMode='world';planMode=false;syncModeUI();$('empty-state').hidden=false;$('building-state').hidden=true;$('claimed-state').hidden=true;$('inspect-kicker').textContent='SETTLEMENT SCOUTING';renderSurvivors();draw()}
-function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;world.people.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.tx=selected.x+.7+((i*1.37)%(Math.max(.6,selected.w-1.4)));p.ty=selected.y+.7+((i*2.11)%(Math.max(.6,selected.h-1.4)));p.arriving=true;p.arrived=false;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.';drawArrival();showToast('Headquarters selected. The group is on its way.');saveWorld();draw()}
+function arrivalSpots(b){if(b.type==='Farmhouse')return[[.55,1.42],[1.52,1.48],[2.48,1.38],[3.58,1.43],[.55,3.48],[1.62,3.48],[2.38,3.52],[3.58,3.48]].map(([x,y])=>({x:b.x+x,y:b.y+y}));const cols=4,rows=2;return Array.from({length:8},(_,i)=>({x:b.x+.62+(i%cols)*((b.w-1.24)/(cols-1)),y:b.y+.68+Math.floor(i/cols)*(Math.max(.55,b.h-1.36))}))}\nfunction chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.tx=spots[i].x;p.ty=spots[i].y;p.arriving=true;p.arrived=false;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.';drawArrival();showToast('Headquarters selected. The group is on its way.');saveWorld();draw()}
 function drawArrival(){$('arrival-list').innerHTML=world.people.map(p=>`<div class="arrival-person"><i></i><span>${p.name}</span><small style="margin-left:auto;color:#a9b88a">${p.arrived?'ARRIVED':'TRAVELLING'}</small></div>`).join('')}
 function update(dt){if(!world.headquarters)return;let changed=false;for(const p of world.people){if(!p.arriving||p.arrived)continue;p.progress=Math.min(1,p.progress+dt*.18);const t=p.progress;p.x=p.sx+(p.tx-p.sx)*t;p.y=p.sy+(p.ty-p.sy)*t;if(t>=1){p.x=p.tx;p.y=p.ty;p.arrived=true;p.arriving=false;p.home=true;changed=true}}if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}}
 function loop(ts){const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;update(dt);draw();requestAnimationFrame(loop)}
