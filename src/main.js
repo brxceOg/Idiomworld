@@ -238,7 +238,7 @@ function drawBuildingStructure(b){
    ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
    const damage=b.layers?.structuralDamage;
    if(damage&&damage.wallId===run.id&&run.id==='outer-east'&&!horizontal){
-    const cy=py+hh*(damage.anchor==='lower'?.72:.3),scale=damage.severity||.5;
+    const cy=py+hh*(damage.anchor==='lower'?.56:.3),scale=damage.severity||.5;
     const patchH=Math.max(5*cam.z,Math.min(hh*.22,s*.34*scale));
     ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
     // This scar is painted only on its owning wall's exact rendered footprint.
