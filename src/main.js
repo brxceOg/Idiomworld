@@ -158,10 +158,20 @@ function drawBlueprints(){
   poly(c,'rgba(111,173,196,.18)',chosen?'#e7d09a':'#a6d7e6',chosen?2.2:1.5);
   ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=chosen?'#e7d09a':'#a6d7e6';ctx.lineWidth=1.2;ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.restore();
   const p=iso(bp.x+bp.w/2-.5,bp.y+bp.h/2-.5);
-  ctx.fillStyle='rgba(24,35,32,.9)';ctx.fillRect(p.x-49*cam.z,p.y-17*cam.z,98*cam.z,28*cam.z);
-  ctx.fillStyle='#d2edf5';ctx.font=`${Math.max(7,9*cam.z)}px DM Mono`;ctx.textAlign='center';
-  ctx.fillText(bp.type==='Room'?'ROOM PLAN':bp.kind.toUpperCase()+' PLAN',p.x,p.y-5*cam.z);
-  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){ctx.fillStyle='#d7e6c4';ctx.fillText(bp.status==='complete'?(bp.type==='Room'?'ROOM FOUNDATION BUILT':'CONSTRUCTION COMPLETE'):`BUILDING ${Math.min(100,Math.floor((bp.work||0)/Math.max(1,bp.workRequired||bp.w*bp.h*1.5)*100))}%`,p.x,p.y+17*cam.z)}
+  const label=bp.type==='Room'?'ROOM FOUNDATION':bp.kind.toUpperCase();
+  const requirements=`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`;
+  ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
+  ctx.font=`500 ${Math.max(6,7*cam.z)}px DM Mono`;
+  ctx.lineWidth=Math.max(2,2.5*cam.z);ctx.strokeStyle='rgba(24,30,25,.88)';
+  ctx.fillStyle=chosen?'#f5dfb8':'#e2e9df';
+  ctx.strokeText(label,p.x,p.y-4*cam.z);ctx.fillText(label,p.x,p.y-4*cam.z);
+  ctx.font=`${Math.max(5.5,6.2*cam.z)}px DM Mono`;
+  ctx.fillStyle='#f0d8a8';ctx.strokeText(requirements,p.x,p.y+5*cam.z);ctx.fillText(requirements,p.x,p.y+5*cam.z);
+  if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){
+   const status=bp.status==='complete'?(bp.type==='Room'?'FOUNDATION BUILT':'COMPLETE'):`BUILDING ${Math.min(100,Math.floor((bp.work||0)/Math.max(1,bp.workRequired||bp.w*bp.h*1.5)*100))}%`;
+   ctx.fillStyle='#d7e6c4';ctx.strokeText(status,p.x,p.y+13*cam.z);ctx.fillText(status,p.x,p.y+13*cam.z);
+  }
+  ctx.restore();}
  }
 }
 function drawBuilding(b){
@@ -518,17 +528,21 @@ function placeBlueprintAt(a,b){
  const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:w*h*1.5};
  world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();showToast(`Room planned: ${needWood} timber and ${needStone} stone required.`);draw()
 }
-function fixtureAt(wx,wy){for(const b of [...world.buildings].reverse()){if(wx<b.x-.5||wx>=b.x+b.w-.5||wy<b.y-.5||wy>=b.y+b.h-.5)continue;for(const f of [...(b.layers?.fixtures||[])].reverse()){const cx=b.x-.5+f.x,cy=b.y-.5+f.y,hw=Math.max(.18,f.w*.5),hh=Math.max(.18,f.h*.5);if(Math.abs(wx-cx)<=hw&&Math.abs(wy-cy)<=hh)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds:{x:cx-hw,y:cy-hh,w:hw*2,h:hh*2}}}}const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];for(const a of assets)if(a.category!=='Floors'&&Math.abs(wx-a.x)<=.42&&Math.abs(wy-a.y)<=.42)return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds:{x:a.x-.38,y:a.y-.38,w:.76,h:.76}};return null}
+function fixtureAt(wx,wy){for(const b of [...world.buildings].reverse()){if(wx<b.x-.5||wx>=b.x+b.w-.5||wy<b.y-.5||wy>=b.y+b.h-.5)continue;for(const f of [...(b.layers?.fixtures||[])].reverse()){const cx=b.x-.5+f.x,cy=b.y-.5+f.y,hw=Math.max(.18,f.w*.5),hh=Math.max(.18,f.h*.5);if(Math.abs(wx-cx)<=hw&&Math.abs(wy-cy)<=hh)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds:{x:cx-hw,y:cy-hh,w:hw*2,h:hh*2}}}}const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];for(const a of assets){const halfY=a.kind==='Plant'?.45:.26;if(a.category!=='Floors'&&Math.abs(wx-a.x)<=.34&&Math.abs(wy-a.y)<=halfY)return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds:{x:a.x,y:a.y,w:.64,h:a.kind==='Plant'?.9:.52}};}return null}
 function drawFixtureSelection(){
  if(!selectedFixtureInfo)return;
- const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y);
- ctx.save();ctx.strokeStyle='#f0d59a';ctx.lineWidth=Math.max(1.5,2*cam.z);ctx.setLineDash([4*cam.z,2.5*cam.z]);
- ctx.strokeRect(p.x-z*.5,p.y-z*.5,r.w*z,r.h*z);ctx.restore();
+ const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y),pad=Math.max(.7,1.2*cam.z);
+ const x=p.x-r.w*z/2-pad,y=p.y-r.h*z/2-pad,w=r.w*z+pad*2,h=r.h*z+pad*2;
+ ctx.save();ctx.fillStyle='rgba(238,207,151,.09)';ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle='rgba(35,29,21,.82)';ctx.lineWidth=Math.max(2.5,3.2*cam.z);ctx.strokeRect(x,y,w,h);
+ ctx.strokeStyle='#f0d59a';ctx.lineWidth=Math.max(1,1.35*cam.z);ctx.strokeRect(x,y,w,h);
+ ctx.restore();
 }
 function selectInteriorFixture(wx,wy){
  const hit=fixtureAt(wx,wy);
  if(!hit){selectedFixture=null;selectedFixtureInfo=null;return false}
  if(selectedFixture===hit.key){
+  if(!confirm('Dismantle '+hit.name+'?\n\nThis will permanently remove this object from the settlement.'))return true;
   if(hit.type==='layer-fixture')hit.building.layers.fixtures=hit.building.layers.fixtures.filter(f=>f.id!==hit.fixture.id);
   else if(hit.type==='asset'){
    world.placedAssets=world.placedAssets.filter(a=>a.id!==hit.asset.id);
