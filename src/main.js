@@ -72,25 +72,41 @@ function ensureBuildingLayers(b){
   for(let r=1;r<rows;r++)for(let c=0;c<cols;c++){const id='partition-h-'+r+'-'+c,at=yb[r],mid=(xb[c]+xb[c+1])/2;wall(id,'horizontal',at,xb[c],xb[c+1]);door(id+'-door',id,'horizontal',mid,at)}
  }
  b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls,doorways,doors:doorways.map(d=>({...d})),fixtures:kept};
- // Persist deterministic damage on actual wall intervals. Count and severity
- // scale with condition, and selected intervals avoid door gaps.
- if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition){
-  const candidates=[];
-  for(const run of walls){
-   const horizontal=run.axis==='horizontal',cuts=doorways.filter(d=>d.wallId===run.id)
-    .map(d=>({center:horizontal?d.x:d.y,half:.55})).sort((a,z)=>a.center-z.center);
-   const intervals=[];let cursor=run.start;
-   for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
-   if(cursor<run.end)intervals.push([cursor,run.end]);
-   for(const [a,z] of intervals)if(z-a>=.5)candidates.push({wallId:run.id,along:((a+z)/2)/Math.max(.001,run.end-run.start)});
+ // Persist deterministic wear on EVERY wall run. Door openings are excluded,
+ // but each remaining wall interval receives its own damage indicator.
+ // Lower condition increases both the number of scars per interval and severity.
+ if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition||b.layers.wallDamageVersion!==2){
+  const condition=clamp(Number(b.condition)||0,0,100),damage=clamp((92-condition)/62,0,1);
+  const marks=[];
+  if(condition<92){
+   for(let wi=0;wi<walls.length;wi++){
+    const run=walls[wi],horizontal=run.axis==='horizontal';
+    const cuts=doorways.filter(d=>d.wallId===run.id)
+     .map(d=>({center:horizontal?d.x:d.y,half:.55})).sort((a,z)=>a.center-z.center);
+    const intervals=[];let cursor=run.start;
+    for(const cut of cuts){
+     const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);
+     if(a>cursor)intervals.push([cursor,a]);
+     cursor=Math.max(cursor,z);
+    }
+    if(cursor<run.end)intervals.push([cursor,run.end]);
+    for(let ii=0;ii<intervals.length;ii++){
+     const [a,z]=intervals[ii],length=z-a;
+     if(length<.58)continue;
+     const count=Math.min(3,Math.max(1,Math.ceil((92-condition)/24)));
+     for(let mi=0;mi<count;mi++){
+      const base=(mi+1)/(count+1);
+      const jitter=(visualHash(b.seed||1,wi*31+ii*7+mi,43)-.5)*.18/count;
+      const position=a+length*clamp(base+jitter,.18,.82);
+      const severity=clamp(damage*(.72+visualHash(b.seed||1,wi*17+ii*5+mi,59)*.48),.14,1);
+      marks.push({wallId:run.id,along:(position-run.start)/Math.max(.001,run.end-run.start),severity});
+     }
+    }
+   }
   }
-  const exterior=candidates.filter(v=>v.wallId.startsWith('outer-'));
-  const interior=candidates.filter(v=>!v.wallId.startsWith('outer-'));
-  const rank=list=>list.sort((a,z)=>visualHash(b.seed||1,walls.findIndex(r=>r.id===a.wallId)*19+a.along*997,43)-visualHash(b.seed||1,walls.findIndex(r=>r.id===z.wallId)*19+z.along*997,43));
-  const ordered=[...rank(exterior),...rank(interior)],condition=clamp(Number(b.condition)||0,0,100);
-  const count=condition>=92?0:Math.min(7,Math.max(1,Math.ceil((92-condition)/13)));
-  b.layers.wallDamage=ordered.slice(0,count).map((mark,i)=>({...mark,severity:clamp(((92-condition)/62)*(.72+visualHash(b.seed||1,i,59)*.48),.14,1)}));
+  b.layers.wallDamage=marks;
   b.layers.wallDamageCondition=b.condition;
+  b.layers.wallDamageVersion=2;
  }
  // Retire the previous single-wall marker from older saves.
  delete b.layers.structuralDamage;
@@ -255,7 +271,7 @@ function drawBuildingStructure(b){
    ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
    for(const mark of (b.layers?.wallDamage||[])){
     if(mark.wallId!==run.id)continue;
-    const markPosition=mark.along*(run.end-run.start);
+    const markPosition=run.start+mark.along*(run.end-run.start);
     if(markPosition<a+.12||markPosition>z-.12)continue;
     const t=clamp((markPosition-a)/Math.max(.001,z-a),0,1),severity=mark.severity||.25;
     const cx=horizontal?px+ww*t:px+ww*.5,cy=horizontal?py+hh*.5:py+hh*t;
