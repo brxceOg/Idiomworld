@@ -168,3 +168,10 @@ A player can:
 10. Use the experience on an iPhone-sized touch screen without browser scrolling.
 
 Full colony AI, complete construction economy, crafting chains, advanced combat, fully simulated factions, and a complete ecosystem are explicitly outside this first milestone.
+
+### Room planning and construction implementation
+
+- In colony planning mode, drag across the tile grid to draw a custom rectangular room footprint; there is no fixed-size placement box.
+- A valid plan displays its footprint and timber/stone requirements in-world.
+- Survivors can harvest trees for timber and rocks for stone, carry those materials to the planned room, and construction work begins only after the requirements are delivered.
+- Interior fixtures are selectable in planning mode and can be dismantled; later construction work should expand this into a full object palette with placement, rotation, removal, and structural wall/door editing.
