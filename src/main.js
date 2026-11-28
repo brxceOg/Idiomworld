@@ -74,7 +74,7 @@ function ensureBuildingLayers(b){
  b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls,doorways,doors:doorways.map(d=>({...d})),fixtures:kept};
  // Persist deterministic damage on actual wall intervals. Count and severity
  // scale with condition, and selected intervals avoid door gaps.
- if(!Array.isArray(b.layers.wallDamage)){
+ if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition){
   const candidates=[];
   for(const run of walls){
    const horizontal=run.axis==='horizontal',cuts=doorways.filter(d=>d.wallId===run.id)
@@ -90,6 +90,7 @@ function ensureBuildingLayers(b){
   const ordered=[...rank(exterior),...rank(interior)],condition=clamp(Number(b.condition)||0,0,100);
   const count=condition>=92?0:Math.min(7,Math.max(1,Math.ceil((92-condition)/13)));
   b.layers.wallDamage=ordered.slice(0,count).map((mark,i)=>({...mark,severity:clamp(((92-condition)/62)*(.72+visualHash(b.seed||1,i,59)*.48),.14,1)}));
+  b.layers.wallDamageCondition=b.condition;
  }
  // Retire the previous single-wall marker from older saves.
  delete b.layers.structuralDamage;
