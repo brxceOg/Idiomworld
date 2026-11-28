@@ -13,7 +13,7 @@ Farmhouse:{desc:'A weathered rural homestead with open land and the remnants of 
 Warehouse:{desc:'A broad industrial shell. The roof still stands, but the interior has not been kind to it.',pros:'Useful open floor space, storage infrastructure, and access for salvaged materials.',contents:['Steel shelving','Loading trolley','Work bench','Shipping crates','Tool cabinet'],risks:['Unstable shelving near the north wall','No reliable heat or domestic plumbing'],potential:'Excellent logistics and workshop potential. Turning a cold, open industrial space into a home will take real work.',rooms:['Main floor','Loading bay','Office','Utility closet'],base:72},
 Motel:{desc:'A roadside motor lodge whose rooms still hold traces of the people who left in a hurry.',pros:'Several separate rooms, beds, bathrooms, and a communal lobby remain.',contents:['Room beds','Lobby furniture','Small refrigerator','Bathroom fixtures','Laundry cart'],risks:['Several windows are broken','Room 06 has a soft, water-damaged floor'],potential:'The easiest place to shelter a group quickly, but many small rooms and fixtures mean a steady repair burden.',rooms:['Lobby','Six guest rooms','Laundry','Manager office'],base:67}
 };
-let world=null,selected=null,cam={x:0,y:0,z:.78},view={w:0,h:0,dpr:1},pointers=new Map(),gesture=null,lastTap=0,anim=0,lastFrame=0,toastTimer,viewMode="world",planMode=false,buildMode=false,planDrag=null,selectedPlan=null,buildCategory="Furniture",buildAsset=null,selectedFixture=null;
+let world=null,selected=null,cam={x:0,y:0,z:.78},view={w:0,h:0,dpr:1},pointers=new Map(),gesture=null,lastTap=0,anim=0,lastFrame=0,toastTimer,viewMode="world",planMode=false,buildMode=false,planDrag=null,selectedPlan=null,buildCategory="Furniture",buildAsset=null,selectedFixture=null,selectedFixtureInfo=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function pick(r,a){return a[Math.floor(r()*a.length)]}function int(r,a,b){return Math.floor(r()*(b-a+1))+a}
@@ -28,7 +28,7 @@ function generate(seed=makeSeed()){
  const people=makePeople(r);
  const trees=[];for(let i=0;i<95;i++){let x=int(r,1,size-2),y=int(r,1,size-2);if(!buildings.some(b=>Math.abs(x-b.x)<4&&Math.abs(y-b.y)<4))trees.push({x,y,s:int(r,7,13),tone:pick(r,biome.trees)})}
  const rocks=[];for(let i=0;i<26;i++)rocks.push({x:int(r,1,size-2),y:int(r,1,size-2),s:int(r,3,7)});
- return{version:2,seed,biome,tiles,size,water,buildings,people,trees,rocks,blueprints:[],headquarters:null,created:Date.now(),day:1,worldTime:0};
+ return{version:2,seed,biome,tiles,size,water,buildings,people,trees,rocks,blueprints:[],completedRooms:[],placedAssets:[],headquarters:null,created:Date.now(),day:1,worldTime:0};
 }
 const firstNames=['Mara','Elias','June','Theo','Nadia','Caleb','Iris','Silas','Ruth','Jonah','Mae','Owen','Lena','Micah','Ada','Felix','Tessa','Ravi','Nell','Ezra'];
 const lastNames=['Voss','Mercer','Hayes','Bell','Sato','Reed','Marlow','Kline','Ortiz','Bennett','Ward','Price'];
@@ -113,13 +113,18 @@ function footprintCorners(b){return [iso(b.x-.5,b.y-.5),iso(b.x+b.w-.5,b.y-.5),i
 function drawCompletedRooms(){
  for(const r of world.completedRooms||[]){
   const z=26*cam.z,left=iso(r.x,r.y).x-z/2,top=iso(r.x,r.y).y-z/2,w=r.w*z,h=r.h*z;
-  ctx.fillStyle='#8b806c';ctx.fillRect(left,top,w,h);
-  ctx.fillStyle='rgba(194,174,137,.18)';ctx.fillRect(left+2*cam.z,top+2*cam.z,w-4*cam.z,h-4*cam.z);
-  ctx.strokeStyle='#665b49';ctx.lineWidth=Math.max(2,3*cam.z);ctx.strokeRect(left,top,w,h);
-  ctx.strokeStyle='#b7a27c';ctx.lineWidth=Math.max(1,1.2*cam.z);
-  for(let x=1;x<r.w;x++){ctx.beginPath();ctx.moveTo(left+x*z,top);ctx.lineTo(left+x*z,top+h);ctx.stroke()}
-  for(let y=1;y<r.h;y++){ctx.beginPath();ctx.moveTo(left,top+y*z);ctx.lineTo(left+w*z,top+y*z);ctx.stroke()}
-  ctx.fillStyle='#e0cda6';ctx.font=Math.max(7,8*cam.z)+'px DM Mono';ctx.textAlign='center';ctx.fillText('NEW FOUNDATION',left+w/2,top+Math.min(h/2,14*cam.z));
+  // Each completed cell becomes an opaque, individually jointed foundation tile.
+  for(let ty=0;ty<r.h;ty++)for(let tx=0;tx<r.w;tx++){
+   const p=iso(r.x+tx,r.y+ty),x=p.x-z/2,y=p.y-z/2;
+   const tone=visualHash(r.x+tx,r.y+ty,71);
+   ctx.fillStyle=tone>.5?'#928a78':'#89816f';ctx.fillRect(x,y,z+.35,z+.35);
+   ctx.fillStyle='rgba(218,205,176,.13)';ctx.fillRect(x+z*.08,y+z*.08,z*.84,z*.84);
+   ctx.strokeStyle='rgba(62,59,49,.27)';ctx.lineWidth=Math.max(.65,.8*cam.z);ctx.strokeRect(x,y,z,z);
+   ctx.strokeStyle='rgba(236,222,191,.25)';ctx.beginPath();ctx.moveTo(x+z*.12,y+z*.14);ctx.lineTo(x+z*.82,y+z*.14);ctx.stroke();
+  }
+  // A continuous raised perimeter makes the completed room read as a real structure footprint.
+  ctx.strokeStyle='#5f594b';ctx.lineWidth=Math.max(2.2,3*cam.z);ctx.strokeRect(left,top,w,h);
+  ctx.strokeStyle='rgba(222,208,177,.72)';ctx.lineWidth=Math.max(.8,1.1*cam.z);ctx.strokeRect(left+z*.07,top+z*.07,w-z*.14,h-z*.14);
  }
 }
 function drawPlacedAssets(){
@@ -304,6 +309,7 @@ function drawBuilding(b){
   // Industrial and motel fixtures retain their own existing material-specific rendering.
   const items=b.contents||[];
   for(let i=0;i<Math.min(items.length,w*h-1);i++){
+   if((b.removedContents||[]).includes(i))continue;
    const fx=x0+(i%w),fy=y0+Math.floor(i/w),p=iso(fx,fy),kind=items[i].toLowerCase();
    const bed=kind.includes('bed'),shelf=kind.includes('shelf'),kitchen=kind.includes('kitchen')||kind.includes('range'),bench=kind.includes('bench'),crate=kind.includes('crate'),bath=kind.includes('bathroom')||kind.includes('fixture'),cabinet=kind.includes('cabinet')||kind.includes('tool');
    const fw=s*(bed?.72:shelf?.76:.62),fh=s*(bed?.78:.55),left=p.x-fw/2,top=p.y-fh/2;
@@ -311,6 +317,7 @@ function drawBuilding(b){
    ctx.fillStyle=bed?'#775b49':shelf?'#584d3e':kitchen?'#555b53':bench?'#80694e':crate?'#8a704c':bath?'#777f78':cabinet?'#6b604c':'#74634e';
    ctx.fillRect(left,top,fw,fh);
    ctx.strokeStyle=bed?'#b99b7a':'#c0a77e';ctx.lineWidth=Math.max(.7,.9*cam.z);ctx.strokeRect(left,top,fw,fh);
+   if((b.removedContents||[]).includes(i))continue;
    if(bed){
     ctx.fillStyle='#d1c3a5';ctx.fillRect(left+fw*.12,top+fh*.1,fw*.76,fh*.28);
     ctx.fillStyle='#a98c70';ctx.fillRect(left+fw*.1,top+fh*.45,fw*.8,fh*.08);
@@ -373,7 +380,7 @@ function draw(){
  for(const item of objects){if(item.kind==='tree')drawTree(item.o);else if(item.kind==='rock')drawRock(item.o);else drawBuilding(item.o)}
  // Draw people after building floors so residents remain visible inside roof-hidden structures.
  for(const person of [...world.people].sort((a,b)=>a.y-b.y))drawPerson(person);
- drawPlacedAssets();drawBlueprints();
+ drawPlacedAssets();drawFixtureSelection();drawBlueprints();
  if(planMode&&planDrag){const x=Math.min(planDrag.start.x,planDrag.end.x),y=Math.min(planDrag.start.y,planDrag.end.y),fake={x,y,w:Math.abs(planDrag.end.x-planDrag.start.x)+1,h:Math.abs(planDrag.end.y-planDrag.start.y)+1},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.22)','#c4e5ee',1.8)}
  ctx.fillStyle='rgba(235,224,193,.65)';ctx.font='10px DM Mono';ctx.textAlign='right';ctx.fillText('N ↑',view.w-22,view.h*.46+20);
 }
@@ -473,7 +480,19 @@ function worldPath(from,to){
 function finishConstruction(bp){
  if(!bp||bp.status==='complete')return;
  bp.status='complete';
- if(bp.type==='Room'){world.completedRooms=world.completedRooms||[];if(!world.completedRooms.some(r=>r.id===bp.id))world.completedRooms.push({id:bp.id,x:bp.x,y:bp.y,w:bp.w,h:bp.h})}else if(bp.type==='Asset'){world.placedAssets=world.placedAssets||[];world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind})}
+ if(bp.type==='Room'){
+  world.completedRooms=world.completedRooms||[];
+  if(!world.completedRooms.some(r=>r.id===bp.id))world.completedRooms.push({id:bp.id,x:bp.x,y:bp.y,w:bp.w,h:bp.h,material:'stone'});
+  // Clear natural blockers from the newly constructed footprint.
+  world.trees=world.trees.filter(o=>o.x<bp.x||o.x>=bp.x+bp.w||o.y<bp.y||o.y>=bp.y+bp.h);
+  world.rocks=world.rocks.filter(o=>o.x<bp.x||o.x>=bp.x+bp.w||o.y<bp.y||o.y>=bp.y+bp.h);
+ }else if(bp.type==='Asset'){
+  world.placedAssets=world.placedAssets||[];
+  if(!world.placedAssets.some(a=>a.id===bp.id))world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind});
+ }
+ // A completed blueprint is no longer a live construction job or map overlay.
+ world.blueprints=world.blueprints.filter(v=>v.id!==bp.id);
+ if(selectedPlan===bp.id)selectedPlan=null;
  showToast(bp.type==='Room'?'Room foundation completed.':bp.kind+' completed.');saveWorld();draw();
 }
 function moveBuildTask(p,dt){
@@ -583,27 +602,68 @@ function placeBlueprintAt(a,b){
  const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:w*h*1.5};
  world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();showToast(`Room planned: ${needWood} timber and ${needStone} stone required.`);draw()
 }
-function planObjectAt(wx,wy){
- for(const bp of world.blueprints||[])if(wx>=bp.x&&wx<bp.x+bp.w&&wy>=bp.y&&wy<bp.y+bp.h){selectedPlan=bp.id;selectedFixture=null;showToast((bp.type==='Room'?'Room plan':'Construction plan')+' · '+(bp.wood||0)+'/'+bp.needWood+' timber · '+(bp.stone||0)+'/'+bp.needStone+' stone.');return true}
- const b=world.buildings.find(v=>wx>=v.x&&wx<v.x+v.w&&wy>=v.y&&wy<v.y+v.h);
- if(b&&b.type==='Farmhouse'){
-  const items=[['Enamel range',.38,.30,.38,.34],['Sink counter',1.23,.31,.42,.24],['Dining table',.925,.83,.55,.34],['Pantry shelving',3.10,.19,.28,.82],['Provision crate',2.85,1,.38,.28],['Sofa',.61,2.45,.82,.30],['Coffee table',.91,3.28,.38,.24],['Bed',2.54,2.26,.68,.92],['Bedside chest',3.37,2.17,.30,.34]];
-  for(const [name,x,y,w,h] of items){if((b.removedFixtures||[]).includes(name))continue;if(wx>=b.x+x-w*.2&&wx<=b.x+x+w*.2&&wy>=b.y+y-h*.2&&wy<=b.y+y+h*.2){
-   const key=b.id+':'+name;if(selectedFixture===key){b.removedFixtures=[...(b.removedFixtures||[]),name];selectedFixture=null;saveWorld();showToast(name+' dismantled. The floor beneath it is exposed.')}else{selectedFixture=key;showToast(name+' selected · tap again to dismantle.')}draw();return true;
-  }}
+function fixtureAt(wx,wy){
+ for(const b of [...world.buildings].reverse()){
+  if(wx<b.x||wx>=b.x+b.w||wy<b.y||wy>=b.y+b.h)continue;
+  if(b.type==='Farmhouse'){
+   const items=[['Enamel range',.38,.30,.38,.34],['Sink counter',1.23,.31,.42,.24],['Dining table',.925,.83,.55,.34],['Pantry shelving',3.10,.19,.28,.82],['Provision crate',2.85,1,.38,.28],['Sofa',.61,2.45,.82,.30],['Coffee table',.91,3.28,.38,.24],['Bed',2.54,2.26,.68,.92],['Bedside chest',3.37,2.17,.30,.34]];
+   for(const [name,x,y,w,h] of items){
+    if((b.removedFixtures||[]).includes(name))continue;
+    if(wx>=b.x+x-w*.2&&wx<=b.x+x+w*.2&&wy>=b.y+y-h*.2&&wy<=b.y+y+h*.2)
+     return{key:b.id+':'+name,name,building:b,type:'farmhouse',bounds:{x:b.x+x-w*.2,y:b.y+y-h*.2,w:w*.4,h:h*.4}};
+   }
+  }else{
+   const items=b.contents||[];
+   for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
+    if((b.removedContents||[]).includes(i))continue;
+    const fx=b.x+(i%b.w),fy=b.y+Math.floor(i/b.w);
+    if(Math.abs(wx-fx)<.39&&Math.abs(wy-fy)<.39)
+     return{key:b.id+':contents:'+i,name:items[i],building:b,type:'contents',index:i,bounds:{x:fx-.32,y:fy-.32,w:.64,h:.64}};
+   }
+  }
  }
- selectedFixture=null;return false;
+ const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
+ for(const a of assets){
+  if(a.category==='Floors')continue;
+  if(Math.abs(wx-a.x)<.43&&Math.abs(wy-a.y)<.43)
+   return{key:'asset:'+a.id,name:a.kind,asset:a,bounds:{x:a.x-.38,y:a.y-.38,w:.76,h:.76}};
+ }
+ return null;
+}
+function drawFixtureSelection(){
+ if(!selectedFixtureInfo)return;
+ const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y);
+ ctx.save();ctx.strokeStyle='#f0d59a';ctx.lineWidth=Math.max(1.5,2*cam.z);ctx.setLineDash([4*cam.z,2.5*cam.z]);
+ ctx.strokeRect(p.x-z*.5,p.y-z*.5,r.w*z,r.h*z);ctx.restore();
+}
+function selectInteriorFixture(wx,wy){
+ const hit=fixtureAt(wx,wy);
+ if(!hit){selectedFixture=null;selectedFixtureInfo=null;return false}
+ if(selectedFixture===hit.key){
+  if(hit.type==='farmhouse')hit.building.removedFixtures=[...(hit.building.removedFixtures||[]),hit.name];
+  else if(hit.type==='contents')hit.building.removedContents=[...(hit.building.removedContents||[]),hit.index];
+  else if(hit.type==='asset'){
+   world.placedAssets=world.placedAssets.filter(a=>a.id!==hit.asset.id);
+   world.buildings.forEach(b=>b.placedAssets=(b.placedAssets||[]).filter(a=>a.id!==hit.asset.id));
+  }
+  selectedFixture=null;selectedFixtureInfo=null;saveWorld();showToast(hit.name+' dismantled.');draw();return true;
+ }
+ selectedFixture=hit.key;selectedFixtureInfo=hit;showToast(hit.name+' selected · tap again to dismantle.');draw();return true;
+}
+function planObjectAt(wx,wy){
+ for(const bp of world.blueprints||[])if(wx>=bp.x&&wx<bp.x+bp.w&&wy>=bp.y&&wy<bp.y+bp.h){selectedPlan=bp.id;selectedFixture=null;selectedFixtureInfo=null;showToast((bp.type==='Room'?'Room plan':'Construction plan')+' · '+(bp.wood||0)+'/'+bp.needWood+' timber · '+(bp.stone||0)+'/'+bp.needStone+' stone.');return true}
+ return selectInteriorFixture(wx,wy);
 }
 function pointerDown(e){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){const w=toWorld(e.clientX,e.clientY);gesture={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:0,mode:planMode?'plan-draw':'pan'};if(planMode)planDrag={start:{x:Math.floor(w.x),y:Math.floor(w.y)},end:{x:Math.floor(w.x),y:Math.floor(w.y)}}}else if(pointers.size===2){planDrag=null;const a=[...pointers.values()];gesture={mode:'pinch',dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:cam.z,mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}}}
 function pointerMove(e){if(!pointers.has(e.pointerId)||!gesture)return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&gesture.mode==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;gesture.moved+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy}else if(pointers.size===1&&gesture.mode==='plan-draw'){gesture.moved+=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);const w=toWorld(e.clientX,e.clientY);planDrag.end={x:Math.floor(w.x),y:Math.floor(w.y)}}else if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(gesture.mode!=='pinch'){gesture.mode='pinch';gesture.dist=d;gesture.zoom=cam.z}cam.z=clamp(gesture.zoom*d/Math.max(gesture.dist,1),.42,1.65)}}
-function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&(gesture.mode==='pan'||gesture.mode==='build-place')&&gesture.moved<12&&pointers.size===1;const wasPlan=gesture?.mode==='plan-draw'&&pointers.size===1;const drag=planDrag;pointers.delete(e.pointerId);if(wasPlan&&drag){const w=toWorld(e.clientX,e.clientY);drag.end={x:Math.floor(w.x),y:Math.floor(w.y)};if(Math.abs(drag.end.x-drag.start.x)+Math.abs(drag.end.y-drag.start.y)>0)placeBlueprintAt(drag.start,drag.end);else planObjectAt(w.x,w.y);planDrag=null}else if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)planObjectAt(w.x,w.y);else if(buildMode)placeBuildAsset(w.x,w.y);else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
+function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&(gesture.mode==='pan'||gesture.mode==='build-place')&&gesture.moved<12&&pointers.size===1;const wasPlan=gesture?.mode==='plan-draw'&&pointers.size===1;const drag=planDrag;pointers.delete(e.pointerId);if(wasPlan&&drag){const w=toWorld(e.clientX,e.clientY);drag.end={x:Math.floor(w.x),y:Math.floor(w.y)};if(Math.abs(drag.end.x-drag.start.x)+Math.abs(drag.end.y-drag.start.y)>0)placeBlueprintAt(drag.start,drag.end);else planObjectAt(w.x,w.y);planDrag=null}else if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)planObjectAt(w.x,w.y);else if(buildMode){if(!selectInteriorFixture(w.x,w.y)&&buildAsset)placeBuildAsset(w.x,w.y)}else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
 function zoom(f){cam.z=clamp(cam.z*f,.42,1.65);draw()}
 function center(){cam.z=clamp(Math.min((view.w-36)/(world.size*26),(view.h-150)/(world.size*26)),.42,.9);cam.x=-(world.size*13)*cam.z;cam.y=-(world.size*13)*cam.z+30;draw()}
 function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('aftermath-worlds',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveWorld(){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readwrite');tx.objectStore('saves').put(world,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();$('save-state').textContent='SAVED';showToast('World saved on this device.')}catch(e){try{localStorage.setItem('aftermath-save',JSON.stringify(world));$('save-state').textContent='SAVED';showToast('World saved locally.')}catch{showToast('Could not save this world.')}}}
 async function loadWorld(){try{const db=await openDB();const data=await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readonly'),req=tx.objectStore('saves').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(data)return data}catch{}try{return JSON.parse(localStorage.getItem('aftermath-save'))}catch{return null}}
-async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.placedAssets=world.placedAssets||[];world.completedRooms=world.completedRooms||world.blueprints.filter(b=>b.type==='Room'&&b.status==='complete').map(b=>({id:b.id,x:b.x,y:b.y,w:b.w,h:b.h}));world.buildings.forEach(b=>{b.placedAssets=b.placedAssets||[]});world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
+async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.placedAssets=world.placedAssets||[];world.completedRooms=world.completedRooms||[];for(const bp of world.blueprints.filter(v=>v.status==='complete')){if(bp.type==='Room'&&!world.completedRooms.some(r=>r.id===bp.id))world.completedRooms.push({id:bp.id,x:bp.x,y:bp.y,w:bp.w,h:bp.h,material:'stone'});else if(bp.type==='Asset'&&!world.placedAssets.some(a=>a.id===bp.id))world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind})}world.blueprints=world.blueprints.filter(v=>v.status!=='complete');world.buildings.forEach(b=>{b.placedAssets=b.placedAssets||[];b.removedContents=b.removedContents||[]});world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
 canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
 $('claim-btn').addEventListener('click',chooseHQ);$('inspect-interior-btn').addEventListener('click',enterInterior);$('world-view-btn').addEventListener('click',enterWorld);$('plan-btn').addEventListener('click',togglePlan);$('build-btn').addEventListener('click',toggleBuild);$('close-build').addEventListener('click',toggleBuild);$('build-categories').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b)chooseBuildCategory(b.dataset.category)});$('build-assets').addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(b)chooseBuildAsset(b.dataset.asset)});$('close-inspector').addEventListener('click',()=>{$('inspector').hidden=true});$('inspect-toggle').addEventListener('click',()=>{$('inspector').hidden=!$('inspector').hidden});$('zoom-in').addEventListener('click',()=>zoom(1.18));$('zoom-out').addEventListener('click',()=>zoom(.85));$('recenter-btn').addEventListener('click',center);$('save-btn').addEventListener('click',saveWorld);$('new-world-btn').addEventListener('click',()=>{if(!confirm('Generate a new settlement? Your current world will be replaced on this device.'))return;world=generate();selected=null;showIntro();updateMeta();center();saveWorld();showToast('A new region has been generated.')});
 addEventListener('resize',resize);document.addEventListener('contextmenu',e=>e.preventDefault());boot().then(()=>requestAnimationFrame(loop));
