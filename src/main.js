@@ -637,14 +637,32 @@ function placeBlueprintAt(a,b){
  const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:w*h*1.5};
  world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();showToast(`Room planned: ${needWood} timber and ${needStone} stone required.`);draw()
 }
-function fixtureAt(wx,wy){for(const b of [...world.buildings].reverse()){if(wx<b.x-.5||wx>=b.x+b.w-.5||wy<b.y-.5||wy>=b.y+b.h-.5)continue;for(const f of [...(b.layers?.fixtures||[])].reverse()){const cx=b.x-.5+f.x,cy=b.y-.5+f.y,hw=Math.max(.18,f.w*.5),hh=Math.max(.18,f.h*.5);if(Math.abs(wx-cx)<=hw&&Math.abs(wy-cy)<=hh)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds:{x:cx-hw,y:cy-hh,w:hw*2,h:hh*2}}}}const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];for(const a of assets){const halfY=a.kind==='Plant'?.45:.26;if(a.category!=='Floors'&&Math.abs(wx-a.x)<=.34&&Math.abs(wy-a.y)<=halfY)return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds:{x:a.x,y:a.y,w:.64,h:a.kind==='Plant'?.9:.52}};}return null}
+function fixtureAt(wx,wy){
+ for(const b of [...world.buildings].reverse()){
+  if(wx<b.x-.5||wx>=b.x+b.w-.5||wy<b.y-.5||wy>=b.y+b.h-.5)continue;
+  for(const f of [...(b.layers?.fixtures||[])].reverse()){
+   const cx=b.x-.5+f.x,cy=b.y-.5+f.y,hw=Math.max(.18,f.w*.5),hh=Math.max(.18,f.h*.5);
+   if(Math.abs(wx-cx)<=hw&&Math.abs(wy-cy)<=hh)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds:{x:cx,y:cy,w:hw*2,h:hh*2}};
+  }
+ }
+ const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
+ for(const a of assets){
+  if(a.category==='Floors')continue;
+  // Match the actual rendered furniture rectangle; plants include their taller foliage.
+  const bounds=a.kind==='Plant'?{x:a.x,y:a.y-.115,w:.64,h:.67}:{x:a.x,y:a.y-.04,w:.64,h:.52};
+  if(Math.abs(wx-bounds.x)<=bounds.w/2&&Math.abs(wy-bounds.y)<=bounds.h/2)return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds};
+ }
+ return null;
+}
 function drawFixtureSelection(){
  if(!selectedFixtureInfo)return;
- const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y),pad=Math.max(.7,1.2*cam.z);
- const x=p.x-r.w*z/2-pad,y=p.y-r.h*z/2-pad,w=r.w*z+pad*2,h=r.h*z+pad*2;
- ctx.save();ctx.fillStyle='rgba(238,207,151,.09)';ctx.fillRect(x,y,w,h);
- ctx.strokeStyle='rgba(35,29,21,.82)';ctx.lineWidth=Math.max(2.5,3.2*cam.z);ctx.strokeRect(x,y,w,h);
- ctx.strokeStyle='#f0d59a';ctx.lineWidth=Math.max(1,1.35*cam.z);ctx.strokeRect(x,y,w,h);
+ const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y),gap=Math.max(.8,1.1*cam.z);
+ // Bounds are stored as object centers and dimensions, matching the geometry used to draw each prop.
+ const x=p.x-r.w*z/2-gap,y=p.y-r.h*z/2-gap,w=r.w*z+gap*2,h=r.h*z+gap*2;
+ ctx.save();
+ ctx.fillStyle='rgba(238,207,151,.045)';ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle='rgba(35,29,21,.82)';ctx.lineWidth=Math.max(2,2.7*cam.z);ctx.strokeRect(x,y,w,h);
+ ctx.strokeStyle='#f0d59a';ctx.lineWidth=Math.max(.9,1.15*cam.z);ctx.strokeRect(x,y,w,h);
  ctx.restore();
 }
 function selectInteriorFixture(wx,wy){
