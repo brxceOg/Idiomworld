@@ -22,6 +22,7 @@ The opening sequence:
 4. Present condition, layout, contents, potential, and known risks.
 5. Let the player select the initial headquarters.
 6. Show survivors travelling there and taking possession.
+7. Their routes must respect solid walls and use actual doorways. A survivor pauses to open a closed door, crosses the threshold, and closes it after passing; this applies to entering/exiting buildings and moving between rooms.
 7. Begin the colony with the building in its actual inherited state.
 
 There is no predetermined ending. The first challenge is making a place survivable.
