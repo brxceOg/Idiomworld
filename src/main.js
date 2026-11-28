@@ -292,57 +292,44 @@ function drawBuildingStructure(b){
   const openings=(b.layers?.doorways||[]).filter(d=>d.wallId===run.id);
   const horizontal=run.axis==='horizontal',fixed=horizontal?top+run.at*s:left+run.at*s;
   const intervals=[];let cursor=run.start;
-  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.55})).sort((a,b)=>a.center-b.center);
+  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.55})).sort((a,z)=>a.center-z.center);
   for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
   if(cursor<run.end)intervals.push([cursor,run.end]);
   for(const [a,z] of intervals){
-   const px=horizontal?left+a*s:fixed-s*.08,py=horizontal?fixed-s*.08:top+a*s,w    const g=mark.geometry||makeWallScar(b.seed||1,Math.round(mark.along*10000));
-    const lean=mark.lean||1;
+   const px=horizontal?left+a*s:fixed-s*.085,py=horizontal?fixed-s*.085:top+a*s;
+   const ww=horizontal?(z-a)*s:s*.17,hh=horizontal?s*.17:(z-a)*s;
+   ctx.fillStyle='#4b4a40';ctx.fillRect(px,py,ww,hh);
+   ctx.fillStyle='rgba(220,203,169,.42)';
+   if(horizontal)ctx.fillRect(px,py,ww,Math.max(.7,s*.025));else ctx.fillRect(px,py,Math.max(.7,s*.025),hh);
+   ctx.strokeStyle='rgba(34,35,29,.78)';ctx.lineWidth=Math.max(.65,.9*cam.z);ctx.strokeRect(px,py,ww,hh);
+   const marks=(b.layers?.wallDamage||[]).filter(mark=>mark.wallId===run.id);
+   for(const mark of marks){
+    const along=run.start+clamp(mark.along||0,0,1)*(run.end-run.start);
+    if(along<a+.12||along>z-.12)continue;
+    const cx=horizontal?left+along*s:fixed,cy=horizontal?fixed:top+along*s;
+    const g=mark.geometry||makeWallScar(b.seed||1,Math.round(along*10000));
+    const scarLength=s*.16*(mark.scale||1),scarWidth=s*.105*(mark.scale||1),lean=mark.lean||1;
+    const point=(u,v)=>horizontal?{x:cx+u*scarLength*lean,y:cy+v*scarWidth}:{x:cx+v*scarWidth,y:cy+u*scarLength*lean};
     ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
-    const local=(u,v)=>point(u*scarLength*lean,v*scarWidth);
-    const fillPatch=(points,color)=>{if(!points.length)return;ctx.beginPath();points.forEach(([u,v],i)=>{const p=local(u*g.rough,v*g.rough);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fillStyle=color;ctx.fill()};
-    if(g.type===0){ // Hairline branching crack only.
-     ctx.strokeStyle='#292820';ctx.lineWidth=Math.max(.8,1.15*cam.z);ctx.lineCap='round';
-     for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
-    }else if(g.type===1){ // Radial fracture with a dark impact center.
-     ctx.strokeStyle='#302d25';ctx.lineWidth=Math.max(.8,1.35*cam.z);ctx.lineCap='round';
-     for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
-     const p=local(0,0);ctx.fillStyle='#373329';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(1.2,2.1*cam.z),0,TAU);ctx.fill();
-    }else if(g.type===2){ // Exposed plaster: wide chipped island with a pale broken rim.
-     fillPatch(g.outline,'#514a3c');ctx.strokeStyle='#c1ad88';ctx.lineWidth=Math.max(.8,1.1*cam.z);
-     ctx.beginPath();g.outline.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.stroke();
-    }else if(g.type===3){ // Long vertical split, visibly unlike a branching or chipped patch.
-     ctx.strokeStyle='#272820';ctx.lineWidth=Math.max(1,1.6*cam.z);ctx.lineCap='square';
-     for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
-     ctx.strokeStyle='#b5a17d';ctx.lineWidth=Math.max(.6,.8*cam.z);const p=local(-.04,-.02),q=local(.12,.31);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
-    }else if(g.type===4){ // Multiple separated round pockmarks.
-     for(const [u,v,radius] of g.chips){const p=local(u,v);ctx.fillStyle='#373329';ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(1,radius*scarLength),Math.max(1,radius*scarWidth),g.rotation,0,TAU);ctx.fill();ctx.strokeStyle='#b9a583';ctx.lineWidth=Math.max(.55,.75*cam.z);ctx.stroke()}
-     ctx.strokeStyle='#302d25';ctx.lineWidth=Math.max(.6,.85*cam.z);for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
-    }else{ // Missing corner / diagonal plaster spall.
-     fillPatch(g.outline,'#484236');ctx.strokeStyle='#c1aa82';ctx.lineWidth=Math.max(.8,1.15*cam.z);
-     ctx.beginPath();g.outline.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.stroke();
-     ctx.strokeStyle='#2c2922';ctx.lineWidth=Math.max(.8,1.2*cam.z);for(const path of g.paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+    if(g.outline?.length){
+     const points=g.outline.map(([u,v])=>point(u*g.rough,v*g.rough));
+     ctx.fillStyle=g.shade===0?'#3a382f':g.shade===1?'#5a5141':'#484438';
+     ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();
+     ctx.strokeStyle=g.shade===1?'rgba(205,185,148,.8)':'rgba(35,32,26,.88)';
+     ctx.lineWidth=Math.max(.55,.85*cam.z);ctx.stroke();
     }
-    for(const [u,v,radius] of g.chips){const p=local(u,v);ctx.fillStyle='#c0ad8d';ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(.7,radius*scarLength),Math.max(.7,radius*scarWidth),g.rotation,0,TAU);ctx.fill()}
-    ctx.restore();s,y:cy+along};
-    const geometry=mark.geometry||makeWallScar(b.seed||1,Math.round(mark.along*10000));
-    const lean=mark.lean||1;
-    ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
-    const local=(u,v)=>point(u*scarLength*lean,v*scarWidth);
-    const patch=geometry.points.map(([u,v])=>local(u*geometry.roughness,v*geometry.roughness));
-    ctx.fillStyle=geometry.kind==='fracture'?'#514b3e':'#625744';
-    ctx.beginPath();patch.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();
-    ctx.strokeStyle=geometry.light?'rgba(205,185,148,.82)':'rgba(43,38,31,.88)';
-    ctx.lineWidth=Math.max(.5,.85*cam.z);ctx.stroke();
-    ctx.strokeStyle='rgba(35,31,26,.96)';ctx.lineWidth=Math.max(.65,(.75+geometry.roughness*.48)*cam.z);
-    for(const path of geometry.cracks){ctx.beginPath();path.forEach(([u,v],i)=>{const p=local(u*geometry.roughness,v*geometry.roughness);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
-    ctx.fillStyle='rgba(190,174,143,.9)';
-    for(const [u,v,radius] of geometry.chips){const p=local(u,v);ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(.45,radius*scarLength),Math.max(.4,radius*scarWidth),geometry.rotation,0,TAU);ctx.fill()}
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle='#292820';ctx.lineWidth=Math.max(.65,(.75+g.rough*.65)*cam.z);
+    for(const path of g.paths||[]){ctx.beginPath();path.forEach(([u,v],i)=>{const p=point(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+    for(const [u,v,radius] of g.chips||[]){
+     const p=point(u,v);ctx.fillStyle='#342f27';ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(.7,radius*scarLength),Math.max(.7,radius*scarWidth),g.rotation||0,0,TAU);ctx.fill();
+     ctx.strokeStyle='rgba(204,184,147,.72)';ctx.lineWidth=Math.max(.45,.65*cam.z);ctx.stroke();
+    }
     ctx.restore();
    }
   }
  }
-  for(const d of b.layers?.doors||[]){
+ for(const d of b.layers?.doors||[]){
   if(!showInterior&&!d.exterior)continue;
   const dx=left+d.x*s,dy=top+d.y*s,half=s*.55,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
   ctx.lineWidth=Math.max(1.1,cam.z*2.2);ctx.lineCap='round';
@@ -683,7 +670,7 @@ function getSleepPlan(b){const beds=getBuildingBeds(b),residents=getBuildingResi
 function sleepShiftOpen(shift,hour){return Math.floor(hour/8)%3===shift}
 function sleepBedOccupied(bedId,except){return world.people.some(p=>p!==except&&p.sleeping&&p.sleepTask?.bedId===bedId)}
 function findBedApproach(b,p,bed){const candidates=[[.62,0],[-.62,0],[0,.62],[0,-.62],[.62,.62],[-.62,-.62]].map(([dx,dy])=>({x:bed.x+dx,y:bed.y+dy}));let best=null;for(const target of candidates){const path=findSurvivorPath(b,p,target);if(!path.length&&Math.hypot(p.x-target.x,p.y-target.y)>.18)continue;if(!best||path.length<best.path.length)best={target,path}}return best}
-function updateSurvivorSleep(p,b,dt,hour,assignment){const gameHours=dt*.12;if(p.sleeping){p.sleepNeed=clamp((p.sleepNeed??100)-gameHours*12.5,0,100);p.walking=false;if(!sleepShiftOpen(assignment.shift,hour)||p.sleepNeed<=0){p.sleeping=false;p.sleepTask=null;p.roamPath=null;p.roamIndex=0;p.roamWait=.8}return true}p.sleepNeed=clamp((p.sleepNeed??100)+gameHours*6.25,0,100);if(!assignment.bed||!sleepShiftOpen(assignment.shift,hour)||p.sleepNeed>78)return false;if(!p.sleepTask){if(sleepBedOccupied(assignment.bed.id,p))return true;const approach=findBedApproach(b,p,assignment.bed);if(!approach)return true;p.sleepTask={buildingId:b.id,bedId:assignment.bed.id,target:approach.target,path:approach.path,index:0};p.roamPath=null}if(p.sleepTask.bedId!==assignment.bed.id)return true;if(sleepBedOccupied(assignment.bed.id,p))return true;const task=p.sleepTask,next=task.path[task.index];if(next){const dx=next.x-p.x,dy=next.y-p.y;if(Math.hypot(dx,dy)<.035){advanceSurvivor(p,next,dt,.62);task.index++}else advanceSurvivor(p,next,dt,.62);return true}if(Math.hypot(p.x-task.target.x,p.y-task.target.y)<.24){p.sleeping=true;p.walking=false;p.roamPath=null;return true}p.sleepTask=null;return true}
+function updateSurvivorSleep(p,b,dt,hour,assignment){const gameHours=dt*.12;if(p.sleeping){p.sleepNeed=clamp((p.sleepNeed??100)-gameHours*12.5,0,100);p.walking=false;if(!sleepShiftOpen(assignment.shift,hour)||p.sleepNeed<=0){p.sleeping=false;p.sleepTask=null;p.roamPath=null;p.roamIndex=0;p.roamWait=.8}return true}p.sleepNeed=clamp((p.sleepNeed??100)+gameHours*6.25,0,100);if(!assignment.bed||!sleepShiftOpen(assignment.shift,hour)||p.sleepNeed>78)return false;if(!p.sleepTask){if(sleepBedOccupied(assignment.bed.id,p))return true;const approach=findBedApproach(b,p,assignment.bed);if(!approach)return true;p.sleepTask={buildingId:b.id,bedId:assignment.bed.id,target:approach.target,path:approach.path,index:0};p.roamPath=null}if(p.sleepTask.bedId!==assignment.bed.id)return true;if(sleepBedOccupied(assignment.bed.id,p))return true;const task=p.sleepTask,next=task.path[task.index];if(next){const dx=next.x-p.x,dy=next.y-p.y;if(Math.hypot(dx,dy)<.035){if(advanceSurvivor(p,next,dt,.62))task.index++}else advanceSurvivor(p,next,dt,.62);return true}if(Math.hypot(p.x-task.target.x,p.y-task.target.y)<.24){p.sleeping=true;p.walking=false;p.roamPath=null;return true}p.sleepTask=null;return true}
 let needsUiClock=0;
 function renderNeedsDashboard(){const b=world?.buildings?.find(v=>v.id===world.headquarters);if(!b){$('needs-content').innerHTML='<p class="needs-empty">Choose a headquarters to begin tracking survivor needs.</p>';return}const plan=getSleepPlan(b),hour=(world.worldTime||0)%24,average=plan.residents.length?plan.residents.reduce((n,p)=>n+(p.sleepNeed??100),0)/plan.residents.length:0,unassigned=plan.assignments.filter(a=>!a.bed).length,status=unassigned?'OVER CAPACITY':plan.beds.length?'ADEQUATE':'NO BEDS';$('needs-content').innerHTML=`<div class="needs-overview"><div><span class="needs-label">RESIDENTS</span><strong>${plan.residents.length}</strong></div><div><span class="needs-label">SLEEP CAPACITY</span><strong>${plan.capacity}</strong></div><div><span class="needs-label">SLEEP PRESSURE</span><strong>${Math.round(average)}%</strong></div></div><div class="needs-section"><div class="needs-section-head"><b>SLEEPING</b><span class="needs-status ${unassigned?'warning':''}">${status}</span></div><div class="needs-meter"><i style="width:${plan.residents.length?Math.min(100,plan.capacity/plan.residents.length*100):0}%"></i></div><p>${plan.beds.length} bed${plan.beds.length===1?'':'s'} provide ${plan.capacity} scheduled sleeping places for ${plan.residents.length} resident${plan.residents.length===1?'':'s'}. Each bed supports up to three staggered 8-hour shifts.</p>${unassigned?`<p class="needs-warning">${unassigned} resident${unassigned===1?' has':'s have'} no assigned sleeping place. Build ${Math.ceil(unassigned/3)} more bed${Math.ceil(unassigned/3)===1?'':'s'} to cover everyone.</p>`:''}</div><div class="needs-section"><div class="needs-section-head"><b>RESIDENTS</b><span>${Math.floor(hour).toString().padStart(2,'0')}:00</span></div>${plan.assignments.map(a=>`<div class="needs-person"><span class="needs-person-name">${a.person.name}</span><span class="needs-person-state">${a.person.sleeping?'SLEEPING':a.bed?'BED '+(plan.beds.indexOf(a.bed)+1)+' · SHIFT '+(a.shift+1):'NO BED'}</span><div class="needs-person-meter"><i style="width:${a.person.sleepNeed??100}%"></i></div></div>`).join('')}</div><div class="needs-section upcoming"><b>OTHER NECESSITIES</b><p>Food, drinking water, and sanitation will be added as connected physical-facility systems in upcoming needs milestones.</p></div>`}
 function update(dt){
