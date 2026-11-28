@@ -36,7 +36,7 @@ Avoid generic damage overlays that contradict component data. If only one wall i
 
 ### Interior readability
 
-Use a consistent roof-hide, cutaway, or interior-inspection treatment so players can understand rooms, doors, furniture, and survivors. Never leave players unsure whether an interior is inaccessible or merely hidden.
+Render rooms directly in the colony map. The selected/active structure uses a roof-hidden cutaway: opaque floors, solid walls, door openings, furniture, and visible survivors on the same tile grid. Do not use transparent building overlays or detached schematic interior screens.
 
 ## Survivors
 
