@@ -458,18 +458,28 @@ function worldPath(from,to){
  if(!came.has(goal))return[];
  const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x:x+.5,y:y+.5});k=came.get(k)}path.reverse();return path;
 }
+function finishConstruction(bp){
+ if(!bp||bp.status==='complete')return;
+ bp.status='complete';
+ if(bp.type==='Asset'){world.placedAssets=world.placedAssets||[];world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind})}
+ showToast(bp.type==='Room'?'Room foundation completed.':bp.kind+' completed.');saveWorld();draw();
+}
 function moveBuildTask(p,dt){
  const task=p.buildTask;if(!task)return false;
+ const bp=world.blueprints.find(v=>v.id===task.bpId);if(!bp){p.buildTask=null;return true}
+ if(task.phase==='work'){
+  p.walking=false;bp.work=(bp.work||0)+dt;
+  if(bp.work>=(bp.workRequired||bp.w*bp.h*1.5)){finishConstruction(bp);p.buildTask=null}
+  return true;
+ }
  if(!task.path||task.index>=task.path.length){
   if(task.phase==='source'){
    const list=task.kind==='wood'?world.trees:world.rocks,idx=list.findIndex(o=>o===task.resource);
    if(idx>=0)list.splice(idx,1);
-   task.phase='deliver';const bp=world.blueprints.find(v=>v.id===task.bpId);
-   if(!bp){p.buildTask=null;return true}
-   task.path=worldPath(p,{x:bp.x+bp.w/2,y:bp.y+bp.h/2});task.index=0;
+   task.phase='deliver';task.path=worldPath(p,{x:bp.x+bp.w/2,y:bp.y+bp.h/2});task.index=0;
   }else if(task.phase==='deliver'){
-   const bp=world.blueprints.find(v=>v.id===task.bpId);
-   if(bp){if(task.kind==='wood')bp.wood=Math.min(bp.needWood,(bp.wood||0)+1);else bp.stone=Math.min(bp.needStone,(bp.stone||0)+1)}
+   if(task.kind==='wood')bp.wood=Math.min(bp.needWood,(bp.wood||0)+1);else bp.stone=Math.min(bp.needStone,(bp.stone||0)+1);
+   if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){task.phase='work';task.path=[];task.index=0;return true}
    p.buildTask=null;p.walking=false;return true;
   }
  }
@@ -480,8 +490,10 @@ function moveBuildTask(p,dt){
 }
 function assignBuildTask(p){
  if(p.buildTask)return;
- const bp=(world.blueprints||[]).find(v=>v.status!=='complete'&&((v.wood||0)<v.needWood||(v.stone||0)<v.needStone));
+ const pending=(world.blueprints||[]).filter(v=>v.status!=='complete');
+ const bp=pending.find(v=>(v.wood||0)<v.needWood||(v.stone||0)<v.needStone)||pending.find(v=>(v.wood||0)>=v.needWood&&(v.stone||0)>=v.needStone&&(v.work||0)<(v.workRequired||v.w*v.h*1.5));
  if(!bp)return;
+ if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){p.buildTask={bpId:bp.id,phase:'work',path:worldPath(p,{x:bp.x+bp.w/2,y:bp.y+bp.h/2}),index:0};return}
  const kind=(bp.wood||0)<bp.needWood?'wood':'stone',list=kind==='wood'?world.trees:world.rocks;
  if(!list.length)return;
  let resource=list[0],best=Infinity;for(const o of list){const d=(o.x-p.x)**2+(o.y-p.y)**2;if(d<best){best=d;resource=o}}
@@ -501,7 +513,7 @@ function update(dt){
  }
  if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}
  if(!world.people.every(p=>p.arrived))return;
- for(const bp of world.blueprints||[]){if(bp.status==='complete')continue;if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){bp.work=(bp.work||0)+dt;if(bp.work>=(bp.workRequired||bp.w*bp.h*1.5)){bp.status='complete';if(bp.type==='Asset'){world.placedAssets=world.placedAssets||[];world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind})}showToast(bp.type==='Room'?'Room foundation completed.':bp.kind+' completed.');saveWorld()}}}
+ 
  const hq=world.buildings.find(b=>b.id===world.headquarters);if(!hq)return;
  for(const p of world.people){if(!p.arrived)continue;if(p.buildTask){moveBuildTask(p,dt);continue}const needsBuild=(world.blueprints||[]).some(bp=>bp.status!=='complete'&&((bp.wood||0)<bp.needWood||(bp.stone||0)<bp.needStone));if(needsBuild){assignBuildTask(p);if(p.buildTask){moveBuildTask(p,dt);continue}}
   if(!p.roamPath||p.roamIndex>=p.roamPath.length){
