@@ -23,7 +23,8 @@ Eight survivors discover an abandoned settlement and decide to reclaim it.
 - The settlement contains multiple inspectable buildings with different strategic profiles.
 - The player chooses one building as the initial headquarters.
 - The eight survivors are generated as a connected group, not unrelated strangers.
-- Survivors visibly travel to and take possession of the selected building.
+- Survivor movement is collision-aware: solid exterior and partition walls cannot be crossed; routes must pass through real door openings.
+- Survivors visibly open doors before crossing, walk through, and close them after clearing the doorway. This applies to initial arrival, room-to-room movement, and trips outside.
 - The headquarters retains its generated condition, layout, contents, damage, and hazards. Selection does not magically repair or furnish it.
 - Every starting building has a continuous four-sided exterior wall shell and connected interior partition walls that form fully enclosed rooms. Each exterior entrance and each interior opening has a visible door leaf aligned exactly to its wall segment; doors are guaranteed, never randomly omitted or drawn offset.
 - Building choice must involve meaningful trade-offs; no archetype is universally best.
