@@ -501,7 +501,6 @@ function placeBuildAsset(wx,wy){
  if(buildAsset.category!=='Floors'&&placed.some(a=>Math.round(a.x)===x&&Math.round(a.y)===y)){showToast('That tile is already occupied.');return true}
  const inside=world.buildings.some(b=>x>=b.x-.5&&x<b.x+b.w-.5&&y>=b.y-.5&&y<b.y+b.h-.5);
  const structural=['Floors','Walls','Doors'].includes(buildAsset.category);
- if(inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
  if(!inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
  if(buildAsset.category!=='Floors'){const occupiedFixture=world.buildings.some(b=>(b.layers?.fixtures||[]).some(f=>{const cx=b.x-.5+f.x,cy=b.y-.5+f.y;return Math.abs(x-cx)<(.5+f.w*.5)&&Math.abs(y-cy)<(.5+f.h*.5)}));if(occupiedFixture){showToast('That tile is occupied by existing furniture. Dismantle it or choose an open tile.');return true}}
  const needWood=buildAsset.category==='Floors'?1:buildAsset.category==='Walls'?3:buildAsset.category==='Doors'?2:2;
