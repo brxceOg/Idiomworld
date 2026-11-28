@@ -39,16 +39,32 @@ function makePeople(r){const names=[];while(names.length<8){let n=pick(r,firstNa
 }
 function sixty(){return 60}
 function ensureBuildingLayers(b){
- if(b.layers?.fixtures)return;
  const f=[],add=(id,name,x,y,w,h,kind)=>f.push({id,name,x,y,w,h,kind});
  if(b.type==='Farmhouse'){
-  add('range','Enamel range',.57,.47,.38,.34,'stove');add('sink','Sink counter',1.44,.43,.42,.24,'sink');add('dining-table','Dining table',1.2,1,.55,.34,'table');add('pantry-shelf','Pantry shelving',3.24,.6,.28,.82,'shelf');add('provision-crate','Provision crate',3.04,1.14,.38,.28,'crate');add('sofa','Sofa',1.02,2.6,.82,.3,'sofa');add('coffee-table','Coffee table',1.1,3.4,.38,.24,'table');add('bed','Bed',2.88,2.72,.68,.92,'bed');add('bedside-chest','Bedside chest',3.52,2.34,.3,.34,'cabinet');
-  const gone=new Set(b.removedFixtures||[]);b.layers={floor:{material:'wood'},walls:[{id:'v1',x:1.945,y:.12,w:.13,h:.78},{id:'v2',x:1.945,y:2.22,w:.13,h:.78},{id:'h1',x:.12,y:1.945,w:.95,h:.13},{id:'h2',x:2.82,y:1.945,w:.95,h:.13}],doors:[{id:'entry',x:2,y:3.5}],fixtures:f.filter(v=>!gone.has(v.name))};
- }else{
-  const gone=new Set(b.removedContents||[]),items=b.contents||[];
-  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
-  b.layers={floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:[],doors:[{id:'entry',x:Math.floor(b.w/2),y:b.h-1}],fixtures:f};
+  const existing=b.layers?.fixtures;
+  if(!existing){
+   add('range','Enamel range',.57,.47,.38,.34,'stove');add('sink','Sink counter',1.44,.43,.42,.24,'sink');add('dining-table','Dining table',1.2,1,.55,.34,'table');add('pantry-shelf','Pantry shelving',3.24,.6,.28,.82,'shelf');add('provision-crate','Provision crate',3.04,1.14,.38,.28,'crate');add('sofa','Sofa',1.02,2.6,.82,.3,'sofa');add('coffee-table','Coffee table',1.1,3.4,.38,.24,'table');add('bed','Bed',2.88,2.72,.68,.92,'bed');add('bedside-chest','Bedside chest',3.52,2.34,.3,.34,'cabinet');
+  }
+  const gone=new Set(b.removedFixtures||[]),fixtures=existing||f.filter(v=>!gone.has(v.name));
+  const doorChance=(index)=>(((Math.imul(((b.seed||1)+index*7919)>>>0,1664525)+1013904223)>>>0)%100)<72;
+  const doorways=[
+   {id:'entry',x:2,y:3,orientation:'horizontal',exterior:true,hasDoor:true},
+   {id:'kitchen-hall',x:2,y:1.56,orientation:'vertical',exterior:false,hasDoor:doorChance(1)},
+   {id:'hall-living',x:1.945,y:2,orientation:'horizontal',exterior:false,hasDoor:doorChance(2)}
+  ];
+  b.layers={...(b.layers||{}),floor:{material:'wood'},walls:[{id:'north-partition',x:1.945,y:.12,w:.13,h:.78},{id:'south-partition',x:1.945,y:2.22,w:.13,h:.78},{id:'west-partition',x:.12,y:1.945,w:.95,h:.13},{id:'east-partition',x:2.82,y:1.945,w:.95,h:.13}],doorways,doors:doorways.filter(d=>d.hasDoor),fixtures};
+  return;
  }
+ if(b.layers?.fixtures){
+  b.layers.walls=b.layers.walls||[];
+  b.layers.doors=b.layers.doors||[];
+  const entry=b.layers.doors.find(d=>d.id==='entry');
+  if(entry){entry.x=Math.floor(b.w/2);entry.y=b.h-1;entry.orientation='horizontal';entry.exterior=true}
+  return;
+ }
+ const gone=new Set(b.removedContents||[]),items=b.contents||[];
+ for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
+ b.layers={floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:[],doors:[{id:'entry',x:Math.floor(b.w/2),y:b.h-1,orientation:'horizontal',exterior:true}],fixtures:f};
 }
 function drawBuildingFixtures(b,left,top,s){
  if(b.type==='Farmhouse'){ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82)}
@@ -255,9 +271,19 @@ function drawBuilding(b){
   ctx.fillStyle=wallLight;ctx.fillRect(px,p.y-s/2,s*.19,s);
   ctx.fillStyle=wall;ctx.fillRect(px+s*.12,p.y-s/2,s*.15,s);
  }
- // Distinct threshold, door leaf and worn step.
- const door=iso(x0+Math.floor(w/2),y0+h-1);ctx.fillStyle='#a98a60';ctx.fillRect(door.x-s*.36,door.y-s*.15,s*.72,s*.3);
- ctx.fillStyle='#594d3b';ctx.fillRect(door.x-s*.22,door.y-s*.1,s*.43,s*.19);ctx.fillStyle='#d2b27d';ctx.fillRect(door.x+s*.13,door.y-s*.02,s*.035,s*.035);
+ // Door leaves are rendered from the same generated doorway data used by inspection.
+ for(const d of b.layers?.doors||[]){
+  const dx=left+d.x*s,dy=top+d.y*s;
+  ctx.fillStyle='rgba(32,27,21,.62)';
+  if(d.orientation==='vertical')ctx.fillRect(dx-s*.105,dy-s*.36,s*.21,s*.72);
+  else ctx.fillRect(dx-s*.36,dy-s*.105,s*.72,s*.21);
+  ctx.fillStyle=d.exterior?'#a98a60':'#896b4c';
+  if(d.orientation==='vertical')ctx.fillRect(dx-s*.075,dy-s*.31,s*.15,s*.62);
+  else ctx.fillRect(dx-s*.31,dy-s*.075,s*.62,s*.15);
+  ctx.strokeStyle='rgba(225,201,157,.8)';ctx.lineWidth=Math.max(.7,cam.z);
+  ctx.strokeRect(d.orientation==='vertical'?dx-s*.075:dx-s*.31,d.orientation==='vertical'?dy-s*.31:dy-s*.075,d.orientation==='vertical'?s*.15:s*.62,d.orientation==='vertical'?s*.62:s*.15);
+  ctx.fillStyle='#d2b27d';ctx.beginPath();ctx.arc(d.orientation==='vertical'?dx+s*.035:dx+s*.22,d.orientation==='vertical'?dy+s*.2:dy+s*.035,Math.max(.8,s*.025),0,TAU);ctx.fill();
+ }
  drawBuildingFixtures(b,left,top,s);
  // Localized structural wear, not a blanket damage filter.
  if(b.condition<70){
@@ -319,7 +345,7 @@ function renderSurvivors(){$('survivor-strip').innerHTML=world.people.map(p=>`<s
 function inspect(b){selected=b;viewMode='world';syncModeUI(); $('empty-state').hidden=true;$('building-state').hidden=false;$('claimed-state').hidden=true;$('inspect-kicker').textContent='BUILDING ASSESSMENT';$('building-type').textContent='ABANDONED '+b.type.toUpperCase();$('building-name').textContent=b.name;$('building-desc').textContent=b.desc;$('condition-chip').textContent=b.condition>78?'WORN BUT SOUND':b.condition>58?'DAMAGED':'SEVERELY DAMAGED';$('condition-chip').style.borderColor=b.condition<55?'#bd7768':'#a47c59';$('stats-grid').innerHTML=`<div class="stat"><strong>${b.condition}%</strong><span>STRUCTURE</span></div><div class="stat"><strong>${b.rooms.length}</strong><span>ROOMS / AREAS</span></div><div class="stat"><strong>${b.repair}d</strong><span>REPAIR EST.</span></div>`;$('contents-list').innerHTML=b.contents.map(x=>`<span class="tag">${x}</span>`).join('');$('hazard-list').innerHTML=b.risks.map(x=>`<div class="concern">${x}</div>`).join('');$('potential-text').textContent=b.potential;$('claim-btn').hidden=!!world.headquarters;$('claim-btn').textContent='MAKE THIS OUR HEADQUARTERS ↗';draw()}
 function showIntro(){selected=null;viewMode='world';planMode=false;syncModeUI();$('empty-state').hidden=false;$('building-state').hidden=true;$('claimed-state').hidden=true;$('inspect-kicker').textContent='SETTLEMENT SCOUTING';renderSurvivors();draw()}
 function arrivalSpots(b){if(b.type==='Farmhouse')return[[.55,1.42],[1.52,1.48],[2.48,1.38],[3.58,1.43],[.55,3.48],[1.62,3.48],[2.38,3.52],[3.58,3.48]].map(([x,y])=>({x:b.x+x,y:b.y+y}));const cols=4,rows=2;return Array.from({length:8},(_,i)=>({x:b.x+.62+(i%cols)*((b.w-1.24)/(cols-1)),y:b.y+.68+Math.floor(i/cols)*(Math.max(.55,b.h-1.36))}))}
-function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.tx=spots[i].x;p.ty=spots[i].y;p.arriving=true;p.arrived=false;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.';drawArrival();showToast('Headquarters selected. The group is on its way.');saveWorld();draw()}
+function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.tx=spots[i].x;p.ty=spots[i].y;p.arriving=true;p.arrived=false;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;const missingDoors=(selected.layers?.doorways||[]).filter(d=>!d.hasDoor&&!d.exterior).length;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.'+(missingDoors?' '+missingDoors+' interior doorway'+(missingDoors===1?' is':'s are')+' missing a door. Once everyone arrives, use Build > Doors to secure those rooms.':'');drawArrival();showToast(missingDoors?'Headquarters selected. '+missingDoors+' interior doorway'+(missingDoors===1?' needs':'s need')+' a door; you can add them in Build > Doors.':'Headquarters selected. The group is on its way.');saveWorld();draw()}
 function drawArrival(){$('arrival-list').innerHTML=world.people.map(p=>`<div class="arrival-person"><i></i><span>${p.name}</span><small style="margin-left:auto;color:#a9b88a">${p.arrived?'ARRIVED':'TRAVELLING'}</small></div>`).join('')}
 const ROAM_STEP=.25;
 function survivorWalkable(b,x,y){
