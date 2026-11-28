@@ -119,7 +119,7 @@ function drawBlueprints(){
   ctx.fillStyle='rgba(24,35,32,.9)';ctx.fillRect(p.x-49*cam.z,p.y-17*cam.z,98*cam.z,28*cam.z);
   ctx.fillStyle='#d2edf5';ctx.font=`${Math.max(7,9*cam.z)}px DM Mono`;ctx.textAlign='center';
   ctx.fillText('ROOM PLAN',p.x,p.y-5*cam.z);
-  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){bp.work=(bp.work||0)+0;ctx.fillStyle='#d7e6c4';ctx.fillText('MATERIALS READY',p.x,p.y+17*cam.z)}
+  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){ctx.fillStyle='#d7e6c4';ctx.fillText(bp.status==='complete'?'ROOM FOUNDATION BUILT':`BUILDING ${Math.min(100,Math.floor((bp.work||0)/Math.max(1,bp.w*bp.h*1.5)*100))}%`,p.x,p.y+17*cam.z)}
  }
 }
 function drawBuilding(b){
@@ -481,6 +481,7 @@ function update(dt){
  }
  if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}
  if(!world.people.every(p=>p.arrived))return;
+ for(const bp of world.blueprints||[]){if(bp.status==='complete')continue;if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){bp.work=(bp.work||0)+dt;if(bp.work>=bp.w*bp.h*1.5){bp.status='complete';showToast('Room foundation completed.')}}}
  const hq=world.buildings.find(b=>b.id===world.headquarters);if(!hq)return;
  for(const p of world.people){if(p.buildTask){moveBuildTask(p,dt);continue}const needsBuild=(world.blueprints||[]).some(bp=>(bp.wood||0)<bp.needWood||(bp.stone||0)<bp.needStone);if(needsBuild){assignBuildTask(p);if(p.buildTask){moveBuildTask(p,dt);continue}}
   if(!p.roamPath||p.roamIndex>=p.roamPath.length){
