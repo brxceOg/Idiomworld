@@ -1,0 +1,80 @@
+# AFTERMATH — Source of Truth
+
+This is the authoritative record of agreed project direction. Update it when a design decision changes; implementation should not silently contradict it.
+
+## Identity and experience
+
+- Title: **AFTERMATH**
+- Genre: post-apocalyptic colony management and survival simulation.
+- Perspective: isometric 2D; illustrated, hand-painted visual direction.
+- Structure: open-ended colony survival, with no fixed ending.
+- Primary platform: mobile browsers, especially iPhone Safari.
+- Hosting: GitHub Pages.
+- Core ambition: create a simulation that creates stories.
+
+The initial scope is colony-first. The surrounding world should feel coherent and alive, but a fully simulated civilization is not required for early versions.
+
+## Starting scenario: The Ruins
+
+Eight survivors discover an abandoned settlement and decide to reclaim it.
+
+- Starting biome is random.
+- Map and settlement generation use a reproducible seed.
+- The settlement contains multiple inspectable buildings with different strategic profiles.
+- The player chooses one building as the initial headquarters.
+- The eight survivors are generated as a connected group, not unrelated strangers.
+- Survivors visibly travel to and take possession of the selected building.
+- The headquarters retains its generated condition, layout, contents, damage, and hazards. Selection does not magically repair or furnish it.
+- Building choice must involve meaningful trade-offs; no archetype is universally best.
+
+## Survivor generation
+
+Use a hybrid approach: authored background frameworks combined with procedural traits, skills, memories, relationships, and personal details. Starting relationships must be interconnected and narratively plausible. NPC decisions must work offline without an external LLM or network service.
+
+## World generation
+
+Generate coherent regions rather than unrelated random objects. World ingredients include biomes, terrain, elevation, water, vegetation, weather, resources, ruins, abandoned settlements, roads, industrial remains, wildlife habitats, hazards, discoverable locations, and evidence of past events.
+
+## Long-term gameplay direction
+
+- Needs, mental state, health, injury, illness, and recovery.
+- Jobs, work priorities, construction, repair, crafting, storage, and hauling.
+- Personality, memory, relationships, social interaction, and personal histories.
+- Food, farming, utilities, weather, seasons, and resource scarcity.
+- Wildlife, ecological pressure, threats, conflict, and environmental events.
+- Lore, artifacts, exploration, factions, trade, and discoveries.
+
+These are long-term pillars, not commitments to implement every system in the first build.
+
+## Construction principle
+
+The intended construction loop is: player places blueprint → job becomes available → suitable colonist selects it → materials are gathered and transported → work progresses → completed structure becomes functional. Do not implement construction as an instant visual toggle when this system is introduced.
+
+## NPC intelligence
+
+Use needs- and priority-driven decision-making (utility-based or similarly explainable), influenced by personality, skills, relationships, memories, and context. Memory should shape opinions, relationships, dialogue, and future decisions. Avoid brittle sequences of scripted actions.
+
+## Technical constraints
+
+- JavaScript ES modules, HTML5 Canvas rendering, and CSS interface layers.
+- Seeded procedural RNG; generation should be reproducible.
+- Isometric logical grid separated from screen projection.
+- Rendering and simulation loops are separate.
+- IndexedDB for persistent world saves; localStorage may hold small preferences.
+- Mobile controls: one-finger pan, pinch zoom, tap selection.
+- Avoid relying on browser scrollbars for core game navigation.
+- Pause, normal speed, and accelerated simulation controls when simulation speed is introduced.
+- Consider mobile battery, memory, and thermal limits.
+
+## Development practices
+
+- Inspect the current implementation and read project docs before changing established systems or art.
+- Preserve working mechanics, saves, approved art, and established UI unless explicitly asked to change them.
+- Prefer focused, maintainable changes.
+- Do not use placeholder art or mechanics as permanent substitutes.
+- Never claim testing, visual verification, or deployment checks that were not performed.
+- Commit to `main` unless another workflow is agreed.
+- Verify GitHub Actions and Pages deployment before presenting an updated live link.
+- Treat iPhone Safari as the primary compatibility target.
+
+Exact map dimensions, balance values, simulation rates, and generation probabilities remain open for implementation and testing.
