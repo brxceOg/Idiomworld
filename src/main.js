@@ -72,6 +72,11 @@ function ensureBuildingLayers(b){
   for(let r=1;r<rows;r++)for(let c=0;c<cols;c++){const id='partition-h-'+r+'-'+c,at=yb[r],mid=(xb[c]+xb[c+1])/2;wall(id,'horizontal',at,xb[c],xb[c+1]);door(id+'-door',id,'horizontal',mid,at)}
  }
  b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls,doorways,doors:doorways.map(d=>({...d})),fixtures:kept};
+ // Persist one explicit damaged component; low overall condition alone never
+ // paints marks across unrelated floors, furniture, or structural pieces.
+ if(!Object.prototype.hasOwnProperty.call(b.layers,'structuralDamage')){
+  b.layers.structuralDamage=b.condition<70?{wallId:'outer-east',anchor:'lower',severity:clamp((70-b.condition)/35,.35,1)}:null;
+ }
 }
 function fixtureWorldBounds(b,f){return{x:b.x-.5+f.x,y:b.y-.5+f.y,w:f.w,h:f.h}}
 function placedAssetWorldBounds(a){return a.kind==='Plant'?{x:a.x,y:a.y-.115,w:.64,h:.67}:{x:a.x,y:a.y-.04,w:.64,h:.52}}
@@ -231,55 +236,26 @@ function drawBuildingStructure(b){
    ctx.fillStyle='#55574b';ctx.fillRect(px,py,ww,hh);
    ctx.fillStyle='#a49a7e';if(horizontal)ctx.fillRect(px,py,ww,Math.max(1.4*cam.z,s*.035));else ctx.fillRect(px,py,Math.max(1.4*cam.z,s*.035),hh);
    ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
+   const damage=b.layers?.structuralDamage;
+   if(damage&&damage.wallId===run.id&&run.id==='outer-east'&&!horizontal){
+    const cy=py+hh*(damage.anchor==='lower'?.72:.3),scale=damage.severity||.5;
+    const patchH=Math.max(5*cam.z,Math.min(hh*.22,s*.34*scale));
+    ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
+    // This scar is painted only on its owning wall's exact rendered footprint.
+    ctx.fillStyle='#393c34';ctx.beginPath();
+    ctx.moveTo(px+ww*.08,cy-patchH*.42);ctx.lineTo(px+ww*.82,cy-patchH*.5);
+    ctx.lineTo(px+ww*.94,cy-patchH*.08);ctx.lineTo(px+ww*.62,cy+patchH*.12);
+    ctx.lineTo(px+ww*.8,cy+patchH*.48);ctx.lineTo(px+ww*.12,cy+patchH*.38);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#b6a486';ctx.lineWidth=Math.max(.65,1.1*cam.z);
+    ctx.beginPath();ctx.moveTo(px+ww*.16,cy-patchH*.34);ctx.lineTo(px+ww*.1,cy-patchH*.05);ctx.lineTo(px+ww*.4,cy+patchH*.08);ctx.stroke();
+    ctx.strokeStyle='rgba(35,31,26,.95)';ctx.lineWidth=Math.max(.55,.8*cam.z);
+    ctx.beginPath();ctx.moveTo(px+ww*.72,cy-patchH*.24);ctx.lineTo(px+ww*.5,cy-patchH*.48);ctx.lineTo(px+ww*.44,cy-patchH*.55);ctx.stroke();
+    ctx.restore();
+   }
   }
  }
- // Damage is attached to the actual exterior wall run. Keep every mark inside
- // the wall's rendered footprint so it cannot read as debris floating on the floor.
- const damageWall=(b.layers?.walls||[]).find(run=>run.id==='outer-east');
- if(damageWall&&b.condition<70){
-  const damageScale=clamp((70-b.condition)/35,.35,1);
-  const wallX=left+damageWall.at*s-s*.08;
-  const wallY=top+damageWall.start*s;
-  const wallW=s*.16,wallH=(damageWall.end-damageWall.start)*s;
-  const patchY=wallY+wallH*.53;
-  ctx.save();
-  ctx.beginPath();ctx.rect(wallX,wallY,wallW,wallH);ctx.clip();
-  // Dark exposed substrate follows the wall face, with a jagged plaster edge.
-  ctx.fillStyle='#393c34';
-  ctx.beginPath();
-  ctx.moveTo(wallX+wallW*.12,patchY-s*.24*damageScale);
-  ctx.lineTo(wallX+wallW*.78,patchY-s*.19*damageScale);
-  ctx.lineTo(wallX+wallW*.88,patchY-s*.04*damageScale);
-  ctx.lineTo(wallX+wallW*.58,patchY+s*.04*damageScale);
-  ctx.lineTo(wallX+wallW*.82,patchY+s*.18*damageScale);
-  ctx.lineTo(wallX+wallW*.2,patchY+s*.23*damageScale);
-  ctx.closePath();ctx.fill();
-  // Broken plaster catches light along the torn edge.
-  ctx.strokeStyle='#b6a486';ctx.lineWidth=Math.max(1,1.8*cam.z);
-  ctx.beginPath();
-  ctx.moveTo(wallX+wallW*.2,patchY-s*.22*damageScale);
-  ctx.lineTo(wallX+wallW*.12,patchY-s*.08*damageScale);
-  ctx.lineTo(wallX+wallW*.36,patchY+s*.02*damageScale);
-  ctx.lineTo(wallX+wallW*.18,patchY+s*.19*damageScale);
-  ctx.stroke();
-  // Hairline fractures run along the wall surface, not out across the room.
-  ctx.strokeStyle='rgba(54,45,36,.95)';ctx.lineWidth=Math.max(.65,.9*cam.z);
-  ctx.beginPath();
-  ctx.moveTo(wallX+wallW*.74,patchY-s*.17*damageScale);
-  ctx.lineTo(wallX+wallW*.54,patchY-s*.28*damageScale);
-  ctx.lineTo(wallX+wallW*.5,patchY-s*.34*damageScale);
-  ctx.moveTo(wallX+wallW*.36,patchY+s*.04*damageScale);
-  ctx.lineTo(wallX+wallW*.62,patchY+s*.14*damageScale);
-  ctx.lineTo(wallX+wallW*.68,patchY+s*.24*damageScale);
-  ctx.stroke();
-  // Small chips sit on the wall itself, contained by the same clip.
-  ctx.fillStyle='rgba(190,174,143,.9)';
-  for(const [x,y,r] of [[.24,-.28,.018],[.78,.27,.014],[.42,.32,.012]]){
-   ctx.beginPath();ctx.ellipse(wallX+wallW*x,patchY+s*y,Math.max(.7,s*r),Math.max(.55,s*r*.62),-.25,0,TAU);ctx.fill();
-  }
-  ctx.restore();
- }
- for(const d of b.layers?.doors||[]){
+  for(const d of b.layers?.doors||[]){
   if(!showInterior&&!d.exterior)continue;
   const dx=left+d.x*s,dy=top+d.y*s,half=s*.55,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
   ctx.lineWidth=Math.max(1.1,cam.z*2.2);ctx.lineCap='round';
@@ -357,10 +333,6 @@ function drawBuilding(b){
   for(let yy=1;yy<h;yy++){ctx.beginPath();ctx.moveTo(rx,ry+yy*s);ctx.lineTo(rx+w*s,ry+yy*s);ctx.stroke()}
   for(let xx=1;xx<w;xx++){ctx.beginPath();ctx.moveTo(rx+xx*s,ry);ctx.lineTo(rx+xx*s,ry+h*s);ctx.stroke()}
   ctx.strokeStyle='rgba(222,204,164,.22)';ctx.strokeRect(rx+2*cam.z,ry+2*cam.z,w*s-4*cam.z,h*s-4*cam.z);
-  if(b.condition<65){
-   const hx=rx+w*s*.58,hy=ry+h*s*.34;ctx.fillStyle='#4b5148';ctx.fillRect(hx,hy,s*.82,s*.58);
-   ctx.strokeStyle='#a28b68';ctx.lineWidth=1.1*cam.z;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+s*.82,hy+s*.58);ctx.moveTo(hx+s*.2,hy+s*.58);ctx.lineTo(hx+s*.72,hy);ctx.stroke();
-  }
   // Small chimney/vent on farm and motel roofs.
   if(b.type!=='Warehouse'){ctx.fillStyle='#4a4d43';ctx.fillRect(rx+w*s*.72,ry+h*s*.12,s*.36,s*.32);ctx.fillStyle='#a18e70';ctx.fillRect(rx+w*s*.69,ry+h*s*.1,s*.42,s*.09)}
  }else{
