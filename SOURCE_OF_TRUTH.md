@@ -65,7 +65,7 @@ Use needs- and priority-driven decision-making (utility-based or similarly expla
 
 - JavaScript ES modules, HTML5 Canvas rendering, and CSS interface layers.
 - Seeded procedural RNG; generation should be reproducible.
-- Isometric logical grid separated from screen projection.
+- Orthographic top-down square-tile grid separated from screen projection.
 - Rendering and simulation loops are separate.
 - IndexedDB for persistent world saves; localStorage may hold small preferences.
 - Mobile controls: one-finger pan, pinch zoom, tap selection.
