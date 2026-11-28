@@ -230,7 +230,7 @@ function drawBuilding(b){
   }
   ctx.fillStyle='#b8c1b7';ctx.fillRect(left+s*1.23,top+s*.31,s*.42,s*.24);
   ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(left+s*1.44,top+s*.43,s*.095,s*.06,0,0,TAU);ctx.fill();
-  table(left+s*1.28,top+s*1.34,s*.55,s*.34);
+  table(left+s*1.20,top+s*1.00,s*.55,s*.34);
   // Pantry: a narrow shelf and a single provision crate, both pulled away from the walls.
   cabinet(left+s*3.24,top+s*.60,s*.28,s*.82,'#594b39');
   for(let j=0;j<3;j++){
@@ -239,8 +239,8 @@ function drawBuilding(b){
    ctx.beginPath();ctx.moveTo(left+s*3.08,yy);ctx.lineTo(left+s*3.40,yy);ctx.stroke();
    jar(left+s*(3.15+(j%2)*.13),yy-s*.075,s*.052,['#a9a16e','#9d7755','#b7a36d'][j]);
   }
-  ctx.fillStyle='#9b7950';ctx.fillRect(left+s*2.72,top+s*1.43,s*.38,s*.28);
-  ctx.strokeStyle='#d0ad78';ctx.strokeRect(left+s*2.72,top+s*1.43,s*.38,s*.28);
+  ctx.fillStyle='#9b7950';ctx.fillRect(left+s*2.85,top+s*1.00,s*.38,s*.28);
+  ctx.strokeStyle='#d0ad78';ctx.strokeRect(left+s*2.85,top+s*1.00,s*.38,s*.28);
   // Living room: a restrained rug, sofa and low table leave an open route from the doorway.
   ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);
   ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);
@@ -249,7 +249,7 @@ function drawBuilding(b){
   ctx.fillStyle='#b5a184';
   ctx.fillRect(left+s*.63,top+s*2.48,s*.22,s*.14);
   ctx.fillRect(left+s*1.20,top+s*2.48,s*.22,s*.14);
-  table(left+s*1.18,top+s*3.36,s*.46,s*.26);
+  table(left+s*1.10,top+s*3.40,s*.38,s*.24);
   // Bedroom: bed is inset from both walls; the bedside chest is beside, not beneath, it.
   bed(left+s*2.88,top+s*2.72,s*.68,s*.92);
   cabinet(left+s*3.52,top+s*2.34,s*.30,s*.34,'#71583f');
