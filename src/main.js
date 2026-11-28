@@ -75,7 +75,7 @@ function ensureBuildingLayers(b){
  // Persist deterministic wear on EVERY wall run. Door openings are excluded,
  // but each remaining wall interval receives its own damage indicator.
  // Lower condition increases both the number of scars per interval and severity.
- if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition||b.layers.wallDamageVersion!==2){
+ if(!Array.isArray(b.layers.wallDamage)||b.layers.wallDamageCondition!==b.condition||b.layers.wallDamageVersion!==3){
   const condition=clamp(Number(b.condition)||0,0,100),damage=clamp((92-condition)/62,0,1);
   const marks=[];
   if(condition<92){
@@ -99,14 +99,17 @@ function ensureBuildingLayers(b){
       const jitter=(visualHash(b.seed||1,wi*31+ii*7+mi,43)-.5)*.18/count;
       const position=a+length*clamp(base+jitter,.18,.82);
       const severity=clamp(damage*(.72+visualHash(b.seed||1,wi*17+ii*5+mi,59)*.48),.14,1);
-      marks.push({wallId:run.id,along:(position-run.start)/Math.max(.001,run.end-run.start),severity});
+      marks.push({wallId:run.id,along:(position-run.start)/Math.max(.001,run.end-run.start),severity,
+       style:Math.floor(visualHash(b.seed||1,wi*37+ii*11+mi,71)*5),
+       scale:.72+visualHash(b.seed||1,wi*23+ii*13+mi,83)*.56,
+       lean:visualHash(b.seed||1,wi*29+ii*17+mi,97)>.5?1:-1});
      }
     }
    }
   }
   b.layers.wallDamage=marks;
   b.layers.wallDamageCondition=b.condition;
-  b.layers.wallDamageVersion=2;
+  b.layers.wallDamageVersion=3;
  }
  // Retire the previous single-wall marker from older saves.
  delete b.layers.structuralDamage;
@@ -275,19 +278,36 @@ function drawBuildingStructure(b){
     if(markPosition<a+.12||markPosition>z-.12)continue;
     const t=clamp((markPosition-a)/Math.max(.001,z-a),0,1),severity=mark.severity||.25;
     const cx=horizontal?px+ww*t:px+ww*.5,cy=horizontal?py+hh*.5:py+hh*t;
-    const segmentLength=horizontal?ww:hh,scarLength=Math.min(segmentLength*.48,s*(.18+.32*severity));
-    const scarWidth=(horizontal?hh:ww)*.76;
+    const segmentLength=horizontal?ww:hh,scarLength=Math.min(segmentLength*(.32+.28*(mark.scale||1)),s*(.15+.38*severity)*(mark.scale||1));
+    const scarWidth=(horizontal?hh:ww)*(.42+.38*(mark.scale||1));
     const point=(along,across)=>horizontal?{x:cx+along,y:cy+across}:{x:cx+across,y:cy+along};
+    const style=mark.style||0,lean=mark.lean||1;
     ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
-    // Each weathered patch is clipped to its owning wall interval only.
-    ctx.fillStyle=severity>.58?'#393c34':'#514b3e';
-    const shape=[[-.5,-.24],[-.27,-.5],[.08,-.34],[.31,-.48],[.5,-.13],[.34,.18],[.48,.43],[.06,.34],[-.25,.5],[-.43,.17]];
-    ctx.beginPath();shape.forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#b6a486';ctx.lineWidth=Math.max(.55,1.05*cam.z);
-    ctx.beginPath();[[-.42,-.3],[-.25,-.05],[-.05,.08],[.12,.02]].forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
-    ctx.strokeStyle='rgba(35,31,26,.95)';ctx.lineWidth=Math.max(.5,.8*cam.z);
-    ctx.beginPath();[[.2,-.16],[.02,-.42],[-.03,-.55]].forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
-    if(severity>.38){ctx.fillStyle='rgba(190,174,143,.9)';for(const [u,v] of [[-.34,.43],[.38,-.4]]){const p=point(u*scarLength,v*scarWidth);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.45,.7*cam.z),0,TAU);ctx.fill()}}
+    // Each mark has a seeded damage morphology rather than reusing one stamp.
+    if(style===0||style===3){
+     ctx.strokeStyle=style===0?'rgba(35,31,26,.96)':'#3c3931';ctx.lineWidth=Math.max(.65,(style===0?1.0:1.45)*cam.z);
+     const paths=style===0?
+      [[[-.48,-.38],[-.19,-.08],[.02,.02],[.20,.35]],[[ -.19,-.08],[-.32,.23]],[[.02,.02],[.25,-.24],[.43,-.32]]]:
+      [[[-.5,.12],[-.2,-.04],[.04,-.34],[.24,-.46]],[[.04,-.34],[-.03,-.5]],[[.04,-.34],[.35,-.14],[.48,.1]]];
+     for(const path of paths){ctx.beginPath();path.forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke()}
+     if(style===3){ctx.strokeStyle='#b6a486';ctx.lineWidth=Math.max(.5,.8*cam.z);ctx.beginPath();const p=point(-.36*scarLength,.2*scarWidth),q=point(.1*scarLength,-.22*scarWidth);ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
+    }else{
+     ctx.fillStyle=style===1?'#514b3e':style===2?'#393c34':'#625744';
+     let shape;
+     if(style===1)shape=[[-.5,-.12],[-.28,-.46],[-.08,-.24],[.18,-.5],[.32,-.12],[.5,.05],[.22,.24],[.04,.46],[-.22,.3],[-.42,.42]];
+     else if(style===2)shape=[[-.5,-.42],[-.12,-.5],[.02,-.22],[.38,-.38],[.5,.22],[.17,.5],[-.18,.36],[-.42,.5],[-.3,.08]];
+     else shape=[[-.46,-.3],[-.1,-.48],[.14,-.18],[.48,-.28],[.35,.12],[.5,.42],[.02,.3],[-.3,.48],[-.5,.12]];
+     shape=shape.map(([u,v])=>[u*scarLength*lean,v*scarWidth]);
+     ctx.beginPath();shape.forEach(([u,v],i)=>{const p=point(u,v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fill();
+     ctx.strokeStyle='rgba(205,185,148,.82)';ctx.lineWidth=Math.max(.5,.85*cam.z);
+     ctx.beginPath();const edge=style===1?[[-.38,-.2],[-.2,-.04],[.02,.02]]:style===2?[[-.4,-.28],[-.18,-.1],[-.08,.16]]:[[ -.35,-.16],[-.1,-.02],[.2,.08]];
+     edge.forEach(([u,v],i)=>{const p=point(u*scarLength*lean,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
+    }
+    if(severity>.38){
+     ctx.fillStyle='rgba(190,174,143,.9)';
+     const chips=style===2?[[ -.38,.35],[.38,-.4],[.18,.42]]:[[-.34,.43],[.38,-.4]];
+     for(const [u,v] of chips){const p=point(u*scarLength*lean,v*scarWidth);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.45,(.55+severity*.35)*cam.z),0,TAU);ctx.fill()}
+    }
     ctx.restore();
    }
   }
