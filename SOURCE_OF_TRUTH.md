@@ -25,6 +25,7 @@ Eight survivors discover an abandoned settlement and decide to reclaim it.
 - The eight survivors are generated as a connected group, not unrelated strangers.
 - Survivors visibly travel to and take possession of the selected building.
 - The headquarters retains its generated condition, layout, contents, damage, and hazards. Selection does not magically repair or furnish it.
+- Starting building interiors use connected partition walls and aligned doorways. Every building has an exterior entrance door; interior doors may be missing based on the seeded generation and must be clearly called out so the player can secure those rooms through construction.
 - Building choice must involve meaningful trade-offs; no archetype is universally best.
 
 ## Survivor generation
