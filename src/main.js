@@ -38,6 +38,23 @@ function makePeople(r){const names=[];while(names.length<8){let n=pick(r,firstNa
  return names.map((name,i)=>({id:i,name,age:int(r,21, sixty()),role:roles[i][0],skill:roles[i][1],trait:roles[i][2],mood:pick(r,['Wary','Determined','Exhausted','Hopeful','Quiet']),relation:i===0?'Knows everyone':links.find(x=>x[0]===i)?.[1]||'Part of the group',x:17+(i%4)*.5,y:33+Math.floor(i/4)*.6,tx:0,ty:0,progress:0,arrived:false,arriving:false,home:false,seed:int(r,0,999)}));
 }
 function sixty(){return 60}
+function ensureBuildingLayers(b){
+ if(b.layers?.fixtures)return;
+ const f=[],add=(id,name,x,y,w,h,kind)=>f.push({id,name,x,y,w,h,kind});
+ if(b.type==='Farmhouse'){
+  add('range','Enamel range',.57,.47,.38,.34,'stove');add('sink','Sink counter',1.44,.43,.42,.24,'sink');add('dining-table','Dining table',1.2,1,.55,.34,'table');add('pantry-shelf','Pantry shelving',3.24,.6,.28,.82,'shelf');add('provision-crate','Provision crate',3.04,1.14,.38,.28,'crate');add('sofa','Sofa',1.02,2.6,.82,.3,'sofa');add('coffee-table','Coffee table',1.1,3.4,.38,.24,'table');add('bed','Bed',2.88,2.72,.68,.92,'bed');add('bedside-chest','Bedside chest',3.52,2.34,.3,.34,'cabinet');
+  const gone=new Set(b.removedFixtures||[]);b.layers={floor:{material:'wood'},walls:[{id:'v1',x:1.945,y:.12,w:.13,h:.78},{id:'v2',x:1.945,y:2.22,w:.13,h:.78},{id:'h1',x:.12,y:1.945,w:.95,h:.13},{id:'h2',x:2.82,y:1.945,w:.95,h:.13}],doors:[{id:'entry',x:2,y:3.5}],fixtures:f.filter(v=>!gone.has(v.name))};
+ }else{
+  const gone=new Set(b.removedContents||[]),items=b.contents||[];
+  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
+  b.layers={floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:[],doors:[{id:'entry',x:Math.floor(b.w/2),y:b.h-1}],fixtures:f};
+ }
+}
+function drawBuildingFixtures(b,left,top,s){
+ if(b.type==='Farmhouse'){ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82)}
+ for(const f of b.layers?.fixtures||[]){const x=left+s*f.x,y=top+s*f.y,w=s*f.w,h=s*f.h;ctx.fillStyle='rgba(24,27,22,.27)';ctx.beginPath();ctx.ellipse(x+2*cam.z,y+h*.48,w*.58,h*.25,0,0,TAU);ctx.fill();const colors={bed:'#624c3d',stove:'#343b37',sink:'#b8c1b7',table:'#8b6b49',shelf:'#594b39',crate:'#9b7950',sofa:'#6b5949',cabinet:'#71583f',bench:'#80694e',bath:'#777f78'};ctx.fillStyle=colors[f.kind]||'#806c51';ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle='#3f4037';ctx.lineWidth=Math.max(.65,.9*cam.z);ctx.strokeRect(x-w/2,y-h/2,w,h);ctx.fillStyle='rgba(225,199,154,.32)';ctx.fillRect(x-w/2,y-h/2,w,Math.max(1,h*.12));if(f.kind==='bed'){ctx.fillStyle='#c9b99b';ctx.fillRect(x-w*.42,y-h*.38,w*.84,h*.28);ctx.fillStyle='#8f7660';ctx.fillRect(x-w*.42,y-h*.03,w*.84,h*.38);ctx.fillStyle='#e0d2b4';ctx.fillRect(x-w*.35,y-h*.34,w*.25,h*.19)}else if(f.kind==='stove'){ctx.fillStyle='#202925';for(const [dx,dy] of [[-.23,-.2],[.23,-.2],[-.23,.2],[.23,.2]]){ctx.beginPath();ctx.arc(x+dx*w,y+dy*h,Math.max(.8,s*.045),0,TAU);ctx.fill()}}else if(f.kind==='sink'){ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(x,y,w*.23,h*.24,0,0,TAU);ctx.fill()}else if(f.kind==='shelf'||f.kind==='bench'){for(let q=1;q<=2;q++){ctx.strokeStyle='#b39a71';ctx.beginPath();ctx.moveTo(x-w*.44,y-h*.5+q*h/3);ctx.lineTo(x+w*.44,y-h*.5+q*h/3);ctx.stroke()}}else if(f.kind==='sofa'){ctx.fillStyle='#b5a184';ctx.fillRect(x-w*.34,y-h*.30,w*.22,h*.28);ctx.fillRect(x+w*.12,y-h*.30,w*.22,h*.28)}else if(f.kind==='crate'||f.kind==='cabinet'){ctx.strokeStyle='rgba(226,199,151,.55)';ctx.beginPath();ctx.moveTo(x,y-h*.38);ctx.lineTo(x,y+h*.38);ctx.stroke()}else if(f.kind==='bath'){ctx.fillStyle='#b7c1b5';ctx.beginPath();ctx.ellipse(x,y,w*.25,h*.28,0,0,TAU);ctx.fill()}}
+}
+
 function project(x,y){return{x:x*26,y:y*26}}
 function screenPoint(x,y){const p=project(x,y);return{x:view.w/2+cam.x+p.x*cam.z,y:view.h*.46+cam.y+p.y*cam.z}}
 function resize(){const d=Math.min(devicePixelRatio||1,2);view={w:innerWidth,h:innerHeight,dpr:d};canvas.width=Math.round(view.w*d);canvas.height=Math.round(view.h*d);ctx.setTransform(d,0,0,d,0,0);draw()}
@@ -229,109 +246,7 @@ function drawBuilding(b){
  // Distinct threshold, door leaf and worn step.
  const door=iso(x0+Math.floor(w/2),y0+h-1);ctx.fillStyle='#a98a60';ctx.fillRect(door.x-s*.36,door.y-s*.15,s*.72,s*.3);
  ctx.fillStyle='#594d3b';ctx.fillRect(door.x-s*.22,door.y-s*.1,s*.43,s*.19);ctx.fillStyle='#d2b27d';ctx.fillRect(door.x+s*.13,door.y-s*.02,s*.035,s*.035);
- // Farmhouse fixtures are placed by room and drawn as recognizable household objects.
- if(b.type==='Farmhouse'){
-  const shadow=(x,y,rx,ry)=>{ctx.fillStyle='rgba(24,27,22,.27)';ctx.beginPath();ctx.ellipse(x+2*cam.z,y+ry*.55,rx,ry*.42,0,0,TAU);ctx.fill()};
-  const cabinet=(x,y,ww,hh,color='#765d43')=>{
-   shadow(x,y,ww*.56,hh*.45);ctx.fillStyle=color;ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
-   ctx.fillStyle='rgba(225,199,154,.32)';ctx.fillRect(x-ww/2,y-hh/2,ww,Math.max(1,hh*.12));
-   ctx.strokeStyle='#3f4037';ctx.lineWidth=Math.max(.65,.8*cam.z);ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
-   ctx.strokeStyle='#c4a477';ctx.beginPath();ctx.moveTo(x,y-hh*.35);ctx.lineTo(x,y+hh*.35);ctx.stroke();
-   ctx.fillStyle='#d5b887';ctx.beginPath();ctx.arc(x-ww*.12,y,Math.max(.7,1.1*cam.z),0,TAU);ctx.arc(x+ww*.12,y,Math.max(.7,1.1*cam.z),0,TAU);ctx.fill();
-  };
-  const table=(x,y,ww,hh)=>{
-   shadow(x,y,ww*.62,hh*.55);ctx.fillStyle='#6c5139';ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
-   ctx.fillStyle='#a8875d';ctx.fillRect(x-ww/2+1*cam.z,y-hh/2+1*cam.z,ww-2*cam.z,hh-2*cam.z);
-   ctx.strokeStyle='#493d30';ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
-  };
-  const bed=(x,y,ww,hh)=>{
-   shadow(x,y,ww*.6,hh*.5);ctx.fillStyle='#624c3d';ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
-   ctx.fillStyle='#c9b99b';ctx.fillRect(x-ww*.42,y-hh*.38,ww*.84,hh*.28);
-   ctx.fillStyle='#8f7660';ctx.fillRect(x-ww*.42,y-hh*.03,ww*.84,hh*.38);
-   ctx.fillStyle='#e0d2b4';ctx.fillRect(x-ww*.35,y-hh*.34,ww*.25,hh*.19);
-   ctx.strokeStyle='#3d3931';ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
-  };
-  const jar=(x,y,r,color)=>{ctx.fillStyle='rgba(25,29,24,.24)';ctx.beginPath();ctx.ellipse(x+cam.z,y+r*.9,r*1.1,r*.45,0,0,TAU);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.fillStyle='rgba(238,220,174,.5)';ctx.fillRect(x-r*.35,y-r*.8,r*.7,Math.max(1,cam.z));};
-  // Keep fixtures inset from the perimeter and leave clear circulation through each room.
-  // Kitchen: compact appliances sit against the north wall; the dining table stays off the doorway.
-  cabinet(left+s*.72,top+s*.48,s*.66,s*.28,'#665f50');
-  ctx.fillStyle='#343b37';ctx.fillRect(left+s*.38,top+s*.30,s*.38,s*.34);
-  ctx.strokeStyle='#c1b89e';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.38,top+s*.30,s*.38,s*.34);
-  ctx.fillStyle='#202925';
-  for(const [ox,oy] of [[.45,.38],[.68,.38],[.45,.55],[.68,.55]]){
-   ctx.beginPath();ctx.arc(left+s*ox,top+s*oy,s*.045,0,TAU);ctx.fill();
-   ctx.strokeStyle='#8b8d7d';ctx.stroke();
-  }
-  ctx.fillStyle='#b8c1b7';ctx.fillRect(left+s*1.23,top+s*.31,s*.42,s*.24);
-  ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(left+s*1.44,top+s*.43,s*.095,s*.06,0,0,TAU);ctx.fill();
-  table(left+s*1.20,top+s*1.00,s*.55,s*.34);
-  // Pantry: a narrow shelf and a single provision crate, both pulled away from the walls.
-  cabinet(left+s*3.24,top+s*.60,s*.28,s*.82,'#594b39');
-  for(let j=0;j<3;j++){
-   const yy=top+s*(.28+j*.28);
-   ctx.strokeStyle='#b99a6c';ctx.lineWidth=Math.max(1,1.2*cam.z);
-   ctx.beginPath();ctx.moveTo(left+s*3.08,yy);ctx.lineTo(left+s*3.40,yy);ctx.stroke();
-   jar(left+s*(3.15+(j%2)*.13),yy-s*.075,s*.052,['#a9a16e','#9d7755','#b7a36d'][j]);
-  }
-  ctx.fillStyle='#9b7950';ctx.fillRect(left+s*2.85,top+s*1.00,s*.38,s*.28);
-  ctx.strokeStyle='#d0ad78';ctx.strokeRect(left+s*2.85,top+s*1.00,s*.38,s*.28);
-  // Living room: a restrained rug, sofa and low table leave an open route from the doorway.
-  ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);
-  ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);
-  ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82);
-  cabinet(left+s*1.02,top+s*2.60,s*.82,s*.30,'#6b5949');
-  ctx.fillStyle='#b5a184';
-  ctx.fillRect(left+s*.63,top+s*2.48,s*.22,s*.14);
-  ctx.fillRect(left+s*1.20,top+s*2.48,s*.22,s*.14);
-  table(left+s*1.10,top+s*3.40,s*.38,s*.24);
-  // Bedroom: bed is inset from both walls; the bedside chest is beside, not beneath, it.
-  bed(left+s*2.88,top+s*2.72,s*.68,s*.92);
-  cabinet(left+s*3.52,top+s*2.34,s*.30,s*.34,'#71583f');
-  // Window sill and entry tray are kept shallow so neither consumes a walking tile.
-  ctx.fillStyle='#668078';ctx.fillRect(left+s*.64,top+s*.035,s*.58,s*.075);
-  ctx.strokeStyle='#d4c39e';ctx.lineWidth=Math.max(1,1.2*cam.z);
-  ctx.strokeRect(left+s*.64,top+s*.035,s*.58,s*.075);
-  ctx.beginPath();ctx.moveTo(left+s*.93,top+s*.035);ctx.lineTo(left+s*.93,top+s*.11);ctx.stroke();
-  ctx.fillStyle='#8d7758';ctx.fillRect(left+s*1.76,top+s*3.54,s*.28,s*.12);
-  // Dismantled fixtures leave visible floor space rather than reappearing on redraw.
-  const removed=b.removedFixtures||[],patches={
-   'Enamel range':[.38,.30,.38,.34],'Sink counter':[1.23,.31,.42,.24],
-   'Dining table':[.925,.83,.55,.34],'Pantry shelving':[3.10,.19,.28,.82],
-   'Provision crate':[2.85,1,.38,.28],'Sofa':[.61,2.45,.82,.30],
-   'Coffee table':[.91,3.28,.38,.24],'Bed':[2.54,2.26,.68,.92],
-   'Bedside chest':[3.37,2.17,.30,.34]
-  };
-  for(const name of removed){const r=patches[name];if(!r)continue;
-   ctx.fillStyle='#958b77';ctx.fillRect(left+s*r[0],top+s*r[1],s*r[2],s*r[3]);
-   ctx.strokeStyle='rgba(55,49,40,.16)';ctx.strokeRect(left+s*r[0],top+s*r[1],s*r[2],s*r[3]);
-  }
- }else{
-  // Industrial and motel fixtures retain their own existing material-specific rendering.
-  const items=b.contents||[];
-  for(let i=0;i<Math.min(items.length,w*h-1);i++){
-   if((b.removedContents||[]).includes(i))continue;
-   const fx=x0+(i%w),fy=y0+Math.floor(i/w),p=iso(fx,fy),kind=items[i].toLowerCase();
-   const bed=kind.includes('bed'),shelf=kind.includes('shelf'),kitchen=kind.includes('kitchen')||kind.includes('range'),bench=kind.includes('bench'),crate=kind.includes('crate'),bath=kind.includes('bathroom')||kind.includes('fixture'),cabinet=kind.includes('cabinet')||kind.includes('tool');
-   const fw=s*(bed?.72:shelf?.76:.62),fh=s*(bed?.78:.55),left=p.x-fw/2,top=p.y-fh/2;
-   ctx.fillStyle='rgba(24,27,22,.3)';ctx.beginPath();ctx.ellipse(p.x+2*cam.z,p.y+fh*.34,fw*.55,fh*.22,0,0,TAU);ctx.fill();
-   ctx.fillStyle=bed?'#775b49':shelf?'#584d3e':kitchen?'#555b53':bench?'#80694e':crate?'#8a704c':bath?'#777f78':cabinet?'#6b604c':'#74634e';
-   ctx.fillRect(left,top,fw,fh);
-   ctx.strokeStyle=bed?'#b99b7a':'#c0a77e';ctx.lineWidth=Math.max(.7,.9*cam.z);ctx.strokeRect(left,top,fw,fh);
-   if(bed){
-    ctx.fillStyle='#d1c3a5';ctx.fillRect(left+fw*.12,top+fh*.1,fw*.76,fh*.28);
-    ctx.fillStyle='#a98c70';ctx.fillRect(left+fw*.1,top+fh*.45,fw*.8,fh*.08);
-   }else if(shelf){
-    for(let q=1;q<=2;q++){ctx.strokeStyle='#b39a71';ctx.beginPath();ctx.moveTo(left+2*cam.z,top+fh*q/3);ctx.lineTo(left+fw-2*cam.z,top+fh*q/3);ctx.stroke()}
-    ctx.fillStyle='#c0a174';ctx.fillRect(left+fw*.12,top+fh*.12,fw*.16,fh*.12);ctx.fillRect(left+fw*.56,top+fh*.48,fw*.2,fh*.12);
-   }else if(kitchen){
-    ctx.fillStyle='#272e2a';ctx.beginPath();ctx.arc(left+fw*.3,top+fh*.45,fw*.12,0,TAU);ctx.arc(left+fw*.7,top+fh*.45,fw*.12,0,TAU);ctx.fill();
-   }else if(bench||crate||cabinet){
-    ctx.strokeStyle='rgba(226,199,151,.45)';ctx.beginPath();ctx.moveTo(left+fw*.5,top);ctx.lineTo(left+fw*.5,top+fh);ctx.stroke();
-   }else if(bath){
-    ctx.fillStyle='#b7c1b5';ctx.beginPath();ctx.ellipse(p.x,p.y,fw*.25,fh*.28,0,0,TAU);ctx.fill();ctx.strokeStyle='#667a78';ctx.stroke();
-   }
-  }
- }
+ drawBuildingFixtures(b,left,top,s);
  // Localized structural wear, not a blanket damage filter.
  if(b.condition<70){
   const p=iso(x0+w-1,y0+Math.floor(h/2));ctx.strokeStyle='#9b6b55';ctx.lineWidth=1.7*cam.z;ctx.beginPath();ctx.moveTo(p.x-s*.4,p.y-s*.26);ctx.lineTo(p.x-s*.12,p.y+s*.18);ctx.lineTo(p.x+s*.22,p.y-s*.08);ctx.stroke();
@@ -488,7 +403,7 @@ function finishConstruction(bp){
   world.rocks=world.rocks.filter(o=>o.x<bp.x||o.x>=bp.x+bp.w||o.y<bp.y||o.y>=bp.y+bp.h);
  }else if(bp.type==='Asset'){
   world.placedAssets=world.placedAssets||[];
-  if(!world.placedAssets.some(a=>a.id===bp.id))world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind});
+  if(!world.placedAssets.some(a=>a.id===bp.id))world.placedAssets.push({id:bp.id,x:bp.x,y:bp.y,category:bp.category,kind:bp.kind});
  }
  // A completed blueprint is no longer a live construction job or map overlay.
  world.blueprints=world.blueprints.filter(v=>v.id!==bp.id);
@@ -558,7 +473,7 @@ function update(dt){
  }
 }
 function loop(ts){const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;update(dt);draw();requestAnimationFrame(loop)}
-function toWorld(sx,sy){return{x:(sx-view.w/2-cam.x)/(26*cam.z),y:(sy-view.h*.46-cam.y)/(26*cam.z)}}
+function toWorld(clientX,clientY){const r=canvas.getBoundingClientRect(),sx=clientX-r.left,sy=clientY-r.top;return{x:(sx-view.w/2-cam.x)/(26*cam.z),y:(sy-view.h*.46-cam.y)/(26*cam.z)}}
 function hitTest(x,y){for(const b of [...world.buildings].reverse()){if(x>=b.x-.5&&x<=b.x+b.w-.5&&y>=b.y-.5&&y<=b.y+b.h-.5)return b}return null}
 function syncModeUI(){
  $('world-view-btn').classList.toggle('active',viewMode==='world'&&!planMode&&!buildMode);
@@ -579,10 +494,10 @@ function chooseBuildCategory(category){buildCategory=category;buildAsset=null;re
 function chooseBuildAsset(kind){buildAsset={category:buildCategory,kind};renderBuildCatalog();showToast(kind+' selected. Tap a map tile to place its construction blueprint.')}
 function placeBuildAsset(wx,wy){
  if(!buildAsset)return false;
- const x=Math.floor(wx),y=Math.floor(wy);
+ const x=Math.round(wx),y=Math.round(wy);
  if(x<0||y<0||x>=world.size||y>=world.size){showToast('Choose a tile inside the map.');return true}
  if(world.blueprints.some(bp=>bp.type==='Asset'&&bp.x===x&&bp.y===y&&bp.status!=='complete')){showToast('A construction blueprint already occupies that tile.');return true}
- if(world.placedAssets?.some(a=>Math.floor(a.x)===x&&Math.floor(a.y)===y)){showToast('That tile is already occupied.');return true}
+ if(world.placedAssets?.some(a=>Math.round(a.x)===x&&Math.round(a.y)===y)){showToast('That tile is already occupied.');return true}
  const inside=world.buildings.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
  const structural=['Floors','Walls','Doors'].includes(buildAsset.category);
  if(inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
@@ -602,35 +517,7 @@ function placeBlueprintAt(a,b){
  const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:w*h*1.5};
  world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();showToast(`Room planned: ${needWood} timber and ${needStone} stone required.`);draw()
 }
-function fixtureAt(wx,wy){
- for(const b of [...world.buildings].reverse()){
-  if(wx<b.x||wx>=b.x+b.w||wy<b.y||wy>=b.y+b.h)continue;
-  if(b.type==='Farmhouse'){
-   const items=[['Enamel range',.38,.30,.38,.34],['Sink counter',1.23,.31,.42,.24],['Dining table',.925,.83,.55,.34],['Pantry shelving',3.10,.19,.28,.82],['Provision crate',2.85,1,.38,.28],['Sofa',.61,2.45,.82,.30],['Coffee table',.91,3.28,.38,.24],['Bed',2.54,2.26,.68,.92],['Bedside chest',3.37,2.17,.30,.34]];
-   for(const [name,x,y,w,h] of items){
-    if((b.removedFixtures||[]).includes(name))continue;
-    const hitW=Math.max(.16,w*.36),hitH=Math.max(.16,h*.36),cx=b.x+x,cy=b.y+y;
-    if(Math.abs(wx-cx)<=hitW&&Math.abs(wy-cy)<=hitH)
-     return{key:b.id+':'+name,name,building:b,type:'farmhouse',bounds:{x:cx-hitW,y:cy-hitH,w:hitW*2,h:hitH*2}};
-   }
-  }else{
-   const items=b.contents||[];
-   for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
-    if((b.removedContents||[]).includes(i))continue;
-    const fx=b.x+(i%b.w),fy=b.y+Math.floor(i/b.w);
-    if(Math.abs(wx-fx)<.39&&Math.abs(wy-fy)<.39)
-     return{key:b.id+':contents:'+i,name:items[i],building:b,type:'contents',index:i,bounds:{x:fx-.32,y:fy-.32,w:.64,h:.64}};
-   }
-  }
- }
- const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
- for(const a of assets){
-  if(a.category==='Floors')continue;
-  if(Math.abs(wx-a.x)<.43&&Math.abs(wy-a.y)<.43)
-   return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds:{x:a.x-.38,y:a.y-.38,w:.76,h:.76}};
- }
- return null;
-}
+function fixtureAt(wx,wy){for(const b of [...world.buildings].reverse()){if(wx<b.x-.5||wx>=b.x+b.w-.5||wy<b.y-.5||wy>=b.y+b.h-.5)continue;for(const f of [...(b.layers?.fixtures||[])].reverse()){const cx=b.x+f.x,cy=b.y+f.y,hw=Math.max(.18,f.w*.5),hh=Math.max(.18,f.h*.5);if(Math.abs(wx-cx)<=hw&&Math.abs(wy-cy)<=hh)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds:{x:cx-hw,y:cy-hh,w:hw*2,h:hh*2}}}}}const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];for(const a of assets)if(a.category!=='Floors'&&Math.abs(wx-a.x)<=.42&&Math.abs(wy-a.y)<=.42)return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds:{x:a.x-.38,y:a.y-.38,w:.76,h:.76}};return null}
 function drawFixtureSelection(){
  if(!selectedFixtureInfo)return;
  const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y);
@@ -641,8 +528,7 @@ function selectInteriorFixture(wx,wy){
  const hit=fixtureAt(wx,wy);
  if(!hit){selectedFixture=null;selectedFixtureInfo=null;return false}
  if(selectedFixture===hit.key){
-  if(hit.type==='farmhouse')hit.building.removedFixtures=[...(hit.building.removedFixtures||[]),hit.name];
-  else if(hit.type==='contents')hit.building.removedContents=[...(hit.building.removedContents||[]),hit.index];
+  if(hit.type==='layer-fixture')hit.building.layers.fixtures=hit.building.layers.fixtures.filter(f=>f.id!==hit.fixture.id);
   else if(hit.type==='asset'){
    world.placedAssets=world.placedAssets.filter(a=>a.id!==hit.asset.id);
    world.buildings.forEach(b=>b.placedAssets=(b.placedAssets||[]).filter(a=>a.id!==hit.asset.id));
@@ -655,16 +541,16 @@ function planObjectAt(wx,wy){
  for(const bp of world.blueprints||[])if(wx>=bp.x&&wx<bp.x+bp.w&&wy>=bp.y&&wy<bp.y+bp.h){selectedPlan=bp.id;selectedFixture=null;selectedFixtureInfo=null;showToast((bp.type==='Room'?'Room plan':'Construction plan')+' · '+(bp.wood||0)+'/'+bp.needWood+' timber · '+(bp.stone||0)+'/'+bp.needStone+' stone.');return true}
  return selectInteriorFixture(wx,wy);
 }
-function pointerDown(e){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){const w=toWorld(e.clientX,e.clientY);gesture={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:0,mode:planMode?'plan-draw':'pan'};if(planMode)planDrag={start:{x:Math.floor(w.x),y:Math.floor(w.y)},end:{x:Math.floor(w.x),y:Math.floor(w.y)}}}else if(pointers.size===2){planDrag=null;const a=[...pointers.values()];gesture={mode:'pinch',dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:cam.z,mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}}}
-function pointerMove(e){if(!pointers.has(e.pointerId)||!gesture)return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&gesture.mode==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;gesture.moved+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy}else if(pointers.size===1&&gesture.mode==='plan-draw'){gesture.moved+=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);const w=toWorld(e.clientX,e.clientY);planDrag.end={x:Math.floor(w.x),y:Math.floor(w.y)}}else if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(gesture.mode!=='pinch'){gesture.mode='pinch';gesture.dist=d;gesture.zoom=cam.z}cam.z=clamp(gesture.zoom*d/Math.max(gesture.dist,1),.42,1.65)}}
-function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&(gesture.mode==='pan'||gesture.mode==='build-place')&&gesture.moved<12&&pointers.size===1;const wasPlan=gesture?.mode==='plan-draw'&&pointers.size===1;const drag=planDrag;pointers.delete(e.pointerId);if(wasPlan&&drag){const w=toWorld(e.clientX,e.clientY);drag.end={x:Math.floor(w.x),y:Math.floor(w.y)};if(Math.abs(drag.end.x-drag.start.x)+Math.abs(drag.end.y-drag.start.y)>0)placeBlueprintAt(drag.start,drag.end);else planObjectAt(w.x,w.y);planDrag=null}else if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)planObjectAt(w.x,w.y);else if(buildMode){if(!selectInteriorFixture(w.x,w.y)&&buildAsset)placeBuildAsset(w.x,w.y)}else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
+function pointerDown(e){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){const w=toWorld(e.clientX,e.clientY);gesture={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:0,mode:planMode?'plan-draw':'pan'};if(planMode)planDrag={start:{x:Math.round(w.x),y:Math.round(w.y)},end:{x:Math.round(w.x),y:Math.round(w.y)}}}else if(pointers.size===2){planDrag=null;const a=[...pointers.values()];gesture={mode:'pinch',dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:cam.z,mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}}}
+function pointerMove(e){if(!pointers.has(e.pointerId)||!gesture)return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&gesture.mode==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;gesture.moved+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy}else if(pointers.size===1&&gesture.mode==='plan-draw'){gesture.moved+=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);const w=toWorld(e.clientX,e.clientY);planDrag.end={x:Math.round(w.x),y:Math.round(w.y)}}else if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(gesture.mode!=='pinch'){gesture.mode='pinch';gesture.dist=d;gesture.zoom=cam.z}cam.z=clamp(gesture.zoom*d/Math.max(gesture.dist,1),.42,1.65)}}
+function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&(gesture.mode==='pan'||gesture.mode==='build-place')&&gesture.moved<12&&pointers.size===1;const wasPlan=gesture?.mode==='plan-draw'&&pointers.size===1;const drag=planDrag;pointers.delete(e.pointerId);if(wasPlan&&drag){const w=toWorld(e.clientX,e.clientY);drag.end={x:Math.round(w.x),y:Math.round(w.y)};if(Math.abs(drag.end.x-drag.start.x)+Math.abs(drag.end.y-drag.start.y)>0)placeBlueprintAt(drag.start,drag.end);else planObjectAt(w.x,w.y);planDrag=null}else if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)planObjectAt(w.x,w.y);else if(buildMode){if(!selectInteriorFixture(w.x,w.y)&&buildAsset)placeBuildAsset(w.x,w.y)}else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
 function zoom(f){cam.z=clamp(cam.z*f,.42,1.65);draw()}
 function center(){cam.z=clamp(Math.min((view.w-36)/(world.size*26),(view.h-150)/(world.size*26)),.42,.9);cam.x=-(world.size*13)*cam.z;cam.y=-(world.size*13)*cam.z+30;draw()}
 function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('aftermath-worlds',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveWorld(){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readwrite');tx.objectStore('saves').put(world,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();$('save-state').textContent='SAVED';showToast('World saved on this device.')}catch(e){try{localStorage.setItem('aftermath-save',JSON.stringify(world));$('save-state').textContent='SAVED';showToast('World saved locally.')}catch{showToast('Could not save this world.')}}}
 async function loadWorld(){try{const db=await openDB();const data=await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readonly'),req=tx.objectStore('saves').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(data)return data}catch{}try{return JSON.parse(localStorage.getItem('aftermath-save'))}catch{return null}}
-async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.placedAssets=world.placedAssets||[];world.completedRooms=world.completedRooms||[];for(const bp of world.blueprints.filter(v=>v.status==='complete')){if(bp.type==='Room'&&!world.completedRooms.some(r=>r.id===bp.id))world.completedRooms.push({id:bp.id,x:bp.x,y:bp.y,w:bp.w,h:bp.h,material:'stone'});else if(bp.type==='Asset'&&!world.placedAssets.some(a=>a.id===bp.id))world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind})}world.blueprints=world.blueprints.filter(v=>v.status!=='complete');world.buildings.forEach(b=>{b.placedAssets=b.placedAssets||[];b.removedContents=b.removedContents||[]});world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
+async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.placedAssets=world.placedAssets||[];world.completedRooms=world.completedRooms||[];for(const bp of world.blueprints.filter(v=>v.status==='complete')){if(bp.type==='Room'&&!world.completedRooms.some(r=>r.id===bp.id))world.completedRooms.push({id:bp.id,x:bp.x,y:bp.y,w:bp.w,h:bp.h,material:'stone'});else if(bp.type==='Asset'&&!world.placedAssets.some(a=>a.id===bp.id))world.placedAssets.push({id:bp.id,x:bp.x,y:bp.y,category:bp.category,kind:bp.kind})}world.blueprints=world.blueprints.filter(v=>v.status!=='complete');world.buildings.forEach(b=>{b.placedAssets=b.placedAssets||[];b.removedContents=b.removedContents||[];ensureBuildingLayers(b)});world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
 canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
 $('claim-btn').addEventListener('click',chooseHQ);$('inspect-interior-btn').addEventListener('click',enterInterior);$('world-view-btn').addEventListener('click',enterWorld);$('plan-btn').addEventListener('click',togglePlan);$('build-btn').addEventListener('click',toggleBuild);$('close-build').addEventListener('click',toggleBuild);$('build-categories').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b)chooseBuildCategory(b.dataset.category)});$('build-assets').addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(b)chooseBuildAsset(b.dataset.asset)});$('close-inspector').addEventListener('click',()=>{$('inspector').hidden=true});$('inspect-toggle').addEventListener('click',()=>{$('inspector').hidden=!$('inspector').hidden});$('zoom-in').addEventListener('click',()=>zoom(1.18));$('zoom-out').addEventListener('click',()=>zoom(.85));$('recenter-btn').addEventListener('click',center);$('save-btn').addEventListener('click',saveWorld);$('new-world-btn').addEventListener('click',()=>{if(!confirm('Generate a new settlement? Your current world will be replaced on this device.'))return;world=generate();selected=null;showIntro();updateMeta();center();saveWorld();showToast('A new region has been generated.')});
 addEventListener('resize',resize);document.addEventListener('contextmenu',e=>e.preventDefault());boot().then(()=>requestAnimationFrame(loop));
