@@ -119,7 +119,7 @@ function drawBlueprints(){
   ctx.fillStyle='rgba(24,35,32,.9)';ctx.fillRect(p.x-49*cam.z,p.y-17*cam.z,98*cam.z,28*cam.z);
   ctx.fillStyle='#d2edf5';ctx.font=`${Math.max(7,9*cam.z)}px DM Mono`;ctx.textAlign='center';
   ctx.fillText('ROOM PLAN',p.x,p.y-5*cam.z);
-  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);
+  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){bp.work=(bp.work||0)+0;ctx.fillStyle='#d7e6c4';ctx.fillText('MATERIALS READY',p.x,p.y+17*cam.z)}
  }
 }
 function drawBuilding(b){
@@ -428,6 +428,46 @@ function chooseRoamPath(p,b){
  }
  p.roamWait=1+Math.random()*2;return false;
 }
+function worldPath(from,to){
+ const sx=Math.max(0,Math.min(world.size-1,Math.round(from.x))),sy=Math.max(0,Math.min(world.size-1,Math.round(from.y)));
+ const gx=Math.max(0,Math.min(world.size-1,Math.round(to.x))),gy=Math.max(0,Math.min(world.size-1,Math.round(to.y)));
+ const key=(x,y)=>x+','+y,start=key(sx,sy),goal=key(gx,gy),queue=[[sx,sy]],came=new Map([[start,null]]);
+ for(let i=0;i<queue.length;i++){const [x,y]=queue[i],k=key(x,y);if(k===goal)break;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;came.set(nk,k);queue.push([nx,ny])}
+ }
+ if(!came.has(goal))return[];
+ const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x:x+.5,y:y+.5});k=came.get(k)}path.reverse();return path;
+}
+function moveBuildTask(p,dt){
+ const task=p.buildTask;if(!task)return false;
+ if(!task.path||task.index>=task.path.length){
+  if(task.phase==='source'){
+   const list=task.kind==='wood'?world.trees:world.rocks,idx=list.findIndex(o=>o===task.resource);
+   if(idx>=0)list.splice(idx,1);
+   task.phase='deliver';const bp=world.blueprints.find(v=>v.id===task.bpId);
+   if(!bp){p.buildTask=null;return true}
+   task.path=worldPath(p,{x:bp.x+bp.w/2,y:bp.y+bp.h/2});task.index=0;
+  }else if(task.phase==='deliver'){
+   const bp=world.blueprints.find(v=>v.id===task.bpId);
+   if(bp){if(task.kind==='wood')bp.wood=Math.min(bp.needWood,(bp.wood||0)+1);else bp.stone=Math.min(bp.needStone,(bp.stone||0)+1)}
+   p.buildTask=null;p.walking=false;return true;
+  }
+ }
+ const next=task.path[task.index];if(!next){task.path=[];return true}
+ const dx=next.x-p.x,dy=next.y-p.y,d=Math.hypot(dx,dy);
+ if(d<.06){p.x=next.x;p.y=next.y;task.index++;return true}
+ const step=Math.min(d,dt*.72);p.x+=dx/d*step;p.y+=dy/d*step;p.walking=true;p.walkPhase=(p.walkPhase||0)+dt*11;return true;
+}
+function assignBuildTask(p){
+ if(p.buildTask)return;
+ const bp=(world.blueprints||[]).find(v=>(v.wood||0)<v.needWood||(v.stone||0)<v.needStone);
+ if(!bp)return;
+ const kind=(bp.wood||0)<bp.needWood?'wood':'stone',list=kind==='wood'?world.trees:world.rocks;
+ if(!list.length)return;
+ let resource=list[0],best=Infinity;for(const o of list){const d=(o.x-p.x)**2+(o.y-p.y)**2;if(d<best){best=d;resource=o}}
+ const path=worldPath(p,{x:resource.x,y:resource.y});if(!path.length)return;
+ p.buildTask={bpId:bp.id,kind,resource,phase:'source',path,index:0};
+}
 function update(dt){
  if(!world.headquarters)return;
  let changed=false;
@@ -442,7 +482,7 @@ function update(dt){
  if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}
  if(!world.people.every(p=>p.arrived))return;
  const hq=world.buildings.find(b=>b.id===world.headquarters);if(!hq)return;
- for(const p of world.people){
+ for(const p of world.people){if(p.buildTask){moveBuildTask(p,dt);continue}const needsBuild=(world.blueprints||[]).some(bp=>(bp.wood||0)<bp.needWood||(bp.stone||0)<bp.needStone);if(needsBuild){assignBuildTask(p);if(p.buildTask){moveBuildTask(p,dt);continue}}
   if(!p.roamPath||p.roamIndex>=p.roamPath.length){
    p.walking=false;p.roamWait=(p.roamWait||0)-dt;
    if(p.roamWait<=0)chooseRoamPath(p,hq);
