@@ -502,7 +502,8 @@ function placeBuildAsset(wx,wy){
  const inside=world.buildings.some(b=>x>=b.x-.5&&x<b.x+b.w-.5&&y>=b.y-.5&&y<b.y+b.h-.5);
  const structural=['Floors','Walls','Doors'].includes(buildAsset.category);
  if(inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
- if(!inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}\n if(buildAsset.category!=='Floors'){const occupiedFixture=world.buildings.some(b=>(b.layers?.fixtures||[]).some(f=>{const cx=b.x-.5+f.x,cy=b.y-.5+f.y;return Math.abs(x-cx)<(.5+f.w*.5)&&Math.abs(y-cy)<(.5+f.h*.5)}));if(occupiedFixture){showToast('That tile is occupied by existing furniture. Dismantle it or choose an open tile.');return true}}
+ if(!inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
+ if(buildAsset.category!=='Floors'){const occupiedFixture=world.buildings.some(b=>(b.layers?.fixtures||[]).some(f=>{const cx=b.x-.5+f.x,cy=b.y-.5+f.y;return Math.abs(x-cx)<(.5+f.w*.5)&&Math.abs(y-cy)<(.5+f.h*.5)}));if(occupiedFixture){showToast('That tile is occupied by existing furniture. Dismantle it or choose an open tile.');return true}}
  const needWood=buildAsset.category==='Floors'?1:buildAsset.category==='Walls'?3:buildAsset.category==='Doors'?2:2;
  const needStone=buildAsset.category==='Floors'&&buildAsset.kind==='Concrete floor'?2:buildAsset.category==='Utilities'?1:0;
  const bp={id:'asset-plan-'+Date.now(),type:'Asset',category:buildAsset.category,kind:buildAsset.kind,x,y,w:1,h:1,status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:buildAsset.category==='Walls'?5:buildAsset.category==='Doors'?4:3};
