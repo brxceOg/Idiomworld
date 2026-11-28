@@ -316,7 +316,7 @@ function drawPerson(person){
  const p=iso(person.x,person.y),s=cam.z,colors=['#bd805e','#819879','#b7a889','#718b9c','#b77d70','#c4ad7d','#879b92','#a28bb0'],coat=colors[person.id%colors.length];
  // Compact overhead character silhouette: feet, cast shadow, torso, arms, head and hair.
  ctx.fillStyle='rgba(12,18,14,.38)';ctx.beginPath();ctx.ellipse(p.x+1.4*s,p.y+6*s,6.4*s,3*s,0,0,TAU);ctx.fill();
- ctx.fillStyle='#393b32';ctx.beginPath();ctx.ellipse(p.x-2*s,p.y+5*s,1.45*s,2.4*s,-.15,0,TAU);ctx.ellipse(p.x+2*s,p.y+5*s,1.45*s,2.4*s,.15,0,TAU);ctx.fill();
+ const stride=person.walking?Math.sin(person.walkPhase||0)*1.25*s:0;ctx.fillStyle='#393b32';ctx.beginPath();ctx.ellipse(p.x-2*s-stride,p.y+5*s,1.45*s,2.4*s,-.15,0,TAU);ctx.ellipse(p.x+2*s+stride,p.y+5*s,1.45*s,2.4*s,.15,0,TAU);ctx.fill();
  ctx.fillStyle=coat;ctx.beginPath();ctx.moveTo(p.x-3.5*s,p.y-3*s);ctx.quadraticCurveTo(p.x-4.5*s,p.y-1*s,p.x-3.4*s,p.y+3.6*s);ctx.quadraticCurveTo(p.x,p.y+5*s,p.x+3.4*s,p.y+3.6*s);ctx.lineTo(p.x+3.5*s,p.y-3*s);ctx.quadraticCurveTo(p.x,p.y-5*s,p.x-3.5*s,p.y-3*s);ctx.fill();
  ctx.strokeStyle='rgba(31,38,31,.48)';ctx.lineWidth=.8*s;ctx.beginPath();ctx.moveTo(p.x-3*s,p.y-1*s);ctx.lineTo(p.x-4.6*s,p.y+1.7*s);ctx.moveTo(p.x+3*s,p.y-1*s);ctx.lineTo(p.x+4.6*s,p.y+1.7*s);ctx.stroke();
  ctx.fillStyle='#d7b58c';ctx.beginPath();ctx.arc(p.x,p.y-6*s,3.7*s,0,TAU);ctx.fill();
