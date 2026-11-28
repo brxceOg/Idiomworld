@@ -64,8 +64,8 @@ function ensureBuildingLayers(b){
  const doorChance=(index)=>(((Math.imul(((b.seed||1)+index*7919)>>>0,1664525)+1013904223)>>>0)%100)<72;
  const doorways=[{id:'entry',x:Math.floor(b.w/2),y:b.h-1,orientation:'horizontal',exterior:true,hasDoor:true}];
  let doorwayIndex=0;
- for(let k=1;k<cols;k++){const gx=Math.round(k*b.w/cols);if(k===1)doorways.push({id:'partition-v-'+k,x:gx-.5,y:Math.floor(b.h/2),orientation:'vertical',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
- for(let k=1;k<rows;k++){const gy=Math.round(k*b.h/rows);if(k===1)doorways.push({id:'partition-h-'+k,x:Math.floor(b.w/2),y:gy-.5,orientation:'horizontal',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
+ for(let k=1;k<cols;k++){const gx=Math.round(k*b.w/cols);doorways.push({id:'partition-v-'+k,x:gx-.5,y:Math.floor(b.h/2),orientation:'vertical',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
+ for(let k=1;k<rows;k++){const gy=Math.round(k*b.h/rows);doorways.push({id:'partition-h-'+k,x:Math.floor(b.w/2),y:gy-.5,orientation:'horizontal',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
  const doors=doorways.filter(d=>d.hasDoor);
  if(!doors.some(d=>d.id==='entry'))doors.unshift(doorways[0]);
  b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:b.layers?.walls||[],doorways,doors,fixtures:existing||f};
@@ -257,8 +257,8 @@ function drawBuilding(b){
   ctx.fillStyle='rgba(205,174,123,.45)';ctx.fillRect(vX-s*.02,top+s*1.08,th+s*.04,s*.035);
   ctx.fillRect(left+s*1.16,hY-s*.02,s*.035,th+s*.04);
  }else if(roomCount>1){
-  for(let k=1;k<cols;k++){const gx=x0+Math.round(k*w/cols);for(let y=0;y<h;y++){if(y===Math.floor(h/2)&&k===1)continue;const p=iso(gx-.5,y0+y);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s*.12)}}
-  for(let k=1;k<rows;k++){const gy=y0+Math.round(k*h/rows);for(let x=0;x<w;x++){if(x===Math.floor(w/2)&&k===1)continue;const p=iso(x0+x,gy-.5);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.15);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.12)}}
+  for(let k=1;k<cols;k++){const gx=x0+Math.round(k*w/cols);for(let y=0;y<h;y++){if(y===Math.floor(h/2))continue;const p=iso(gx-.5,y0+y);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s*.12)}}
+  for(let k=1;k<rows;k++){const gy=y0+Math.round(k*h/rows);for(let x=0;x<w;x++){if(x===Math.floor(w/2))continue;const p=iso(x0+x,gy-.5);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.15);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.12)}}
  }
  // Solid perimeter walls, with a clear entrance and weathered wall caps.
  for(let x=0;x<w;x++)for(const y of [0,h-1]){
@@ -367,6 +367,10 @@ function survivorWalkable(b,x,y){
   ];
   if(blocked.some(([x1,y1,x2,y2])=>lx>x1&&lx<x2&&ly>y1&&ly<y2))return false;
  }else{
+  // Generated partition walls block movement except at their authored doorway gaps.
+  const roomCount=b.layout?.length||b.rooms?.length||1,cols=Math.min(b.w,Math.ceil(Math.sqrt(roomCount*b.w/Math.max(1,b.h)))),rows=Math.ceil(roomCount/cols);
+  for(let k=1;k<cols;k++){const wallX=Math.round(k*b.w/cols)-.5;if(Math.abs(lx-wallX)<.09&&Math.abs(ly-Math.floor(b.h/2))>.36)return false}
+  for(let k=1;k<rows;k++){const wallY=Math.round(k*b.h/rows)-.5;if(Math.abs(ly-wallY)<.09&&Math.abs(lx-Math.floor(b.w/2))>.36)return false}
   // Keep a modest clearance around the center of generated furniture footprints.
   const items=b.contents||[];
   for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
