@@ -115,17 +115,45 @@ function drawBlueprints(){
 }
 function drawBuilding(b){
  const s=26*cam.z,x0=b.x,y0=b.y,w=b.w,h=b.h,selectedHere=selected?.id===b.id||world.headquarters===b.id;
- const wall='#45483e',wallLight='#777566',floorA='#9b927d',floorB='#8c846f';
- // Interior remains on the same tile grid and is fully opaque beneath the cutaway roof.
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const p=iso(x0+x,y0+y),px=p.x-s/2,py=p.y-s/2;
-  const base=(x+y)%2?floorA:floorB,g=ctx.createLinearGradient(px,py,px+s,py+s);g.addColorStop(0,base);g.addColorStop(1,'#716f60');
-  ctx.fillStyle=g;ctx.fillRect(px,py,s+.3,s+.3);
-  ctx.strokeStyle='rgba(49,46,37,.24)';ctx.lineWidth=.65;ctx.strokeRect(px,py,s,s);
-  if((x+y)%2===0){ctx.strokeStyle='rgba(236,220,183,.13)';ctx.beginPath();ctx.moveTo(px+3*cam.z,py+s*.72);ctx.lineTo(px+s-3*cam.z,py+s*.72);ctx.stroke()}
- }
- // Room partitions receive a top highlight and a dark base edge for depth.
+ const wall='#45483e',wallLight='#777566';
  const roomCount=b.layout?.length||b.rooms.length,cols=Math.min(w,Math.ceil(Math.sqrt(roomCount*w/Math.max(1,h)))),rows=Math.ceil(roomCount/cols);
+ // One continuous floor surface per structure: never checkerboard individual map cells.
+ // The material pattern is drawn in building space, so its seams continue cleanly across tile boundaries.
+ const floorPalette=b.type==='Warehouse'?['#898779','#817f72']:b.type==='Motel'?['#938875','#8d826e']:['#9b927d','#938a76'];
+ const left=iso(x0,y0).x-s/2,top=iso(x0,y0).y-s/2,fw=w*s,fh=h*s;
+ const floorGrad=ctx.createLinearGradient(left,top,left+fw,top+fh);
+ floorGrad.addColorStop(0,floorPalette[0]);floorGrad.addColorStop(1,floorPalette[1]);
+ ctx.fillStyle=floorGrad;ctx.fillRect(left,top,fw,fh);
+ ctx.save();ctx.beginPath();ctx.rect(left,top,fw,fh);ctx.clip();
+ if(b.type==='Warehouse'){
+  // Broad, worn concrete slabs with restrained joints rather than tiny tile outlines.
+  ctx.strokeStyle='rgba(48,49,43,.17)';ctx.lineWidth=Math.max(.55,.8*cam.z);
+  for(let yy=1.5;yy<h;yy+=2){ctx.beginPath();ctx.moveTo(left,top+yy*s);ctx.lineTo(left+fw,top+yy*s);ctx.stroke()}
+  for(let xx=2;xx<w;xx+=2){ctx.beginPath();ctx.moveTo(left+xx*s,top);ctx.lineTo(left+xx*s,top+fh);ctx.stroke()}
+  ctx.strokeStyle='rgba(230,220,194,.10)';ctx.beginPath();ctx.moveTo(left+4*cam.z,top+fh*.22);ctx.lineTo(left+fw*.38,top+fh*.22);ctx.moveTo(left+fw*.58,top+fh*.76);ctx.lineTo(left+fw-5*cam.z,top+fh*.76);ctx.stroke();
+ }else{
+  // Long floorboards with staggered end joints; seams do not coincide with map-cell edges.
+  const boardH=s*.34;
+  ctx.lineWidth=Math.max(.45,.65*cam.z);
+  for(let yy=boardH;yy<fh;yy+=boardH){
+   ctx.strokeStyle='rgba(52,47,38,.20)';ctx.beginPath();ctx.moveTo(left,top+yy);ctx.lineTo(left+fw,top+yy);ctx.stroke();
+   ctx.strokeStyle='rgba(235,221,190,.12)';ctx.beginPath();ctx.moveTo(left,top+yy+1.2*cam.z);ctx.lineTo(left+fw,top+yy+1.2*cam.z);ctx.stroke();
+  }
+  for(let row=0;row<Math.ceil(fh/boardH);row++){
+   const yy=row*boardH,offset=(row%2)*s*.58;
+   for(let xx=offset+s*1.15;xx<fw;xx+=s*1.7){
+    ctx.strokeStyle='rgba(55,49,40,.16)';ctx.beginPath();ctx.moveTo(left+xx,top+yy+2*cam.z);ctx.lineTo(left+xx,top+Math.min(fh,yy+boardH)-2*cam.z);ctx.stroke();
+   }
+  }
+  // Subtle wear marks vary by building without breaking the floor into separate patches.
+  for(let i=0;i<Math.max(3,w*h);i++){
+   const q=visualHash(b.seed||1,i,17),r=visualHash(b.seed||1,i,29);
+   ctx.fillStyle=i%2?'rgba(50,45,37,.045)':'rgba(238,224,193,.055)';
+   ctx.beginPath();ctx.ellipse(left+q*fw,top+r*fh,s*.12,s*.035,q*2,0,TAU);ctx.fill();
+  }
+ }
+ ctx.restore();
+ // Room partitions receive a top highlight and a dark base edge for depth.
  if(roomCount>1){
   for(let k=1;k<cols;k++){const gx=x0+Math.round(k*w/cols);for(let y=0;y<h;y++){if(y===Math.floor(h/2)&&k===1)continue;const p=iso(gx-.5,y0+y);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s*.12)}}
   for(let k=1;k<rows;k++){const gy=y0+Math.round(k*h/rows);for(let x=0;x<w;x++){if(x===Math.floor(w/2)&&k===1)continue;const p=iso(x0+x,gy-.5);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.15);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.12)}}
