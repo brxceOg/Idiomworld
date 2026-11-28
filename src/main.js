@@ -497,7 +497,8 @@ function placeBuildAsset(wx,wy){
  const x=Math.round(wx),y=Math.round(wy);
  if(x<0||y<0||x>=world.size||y>=world.size){showToast('Choose a tile inside the map.');return true}
  if(world.blueprints.some(bp=>bp.type==='Asset'&&bp.x===x&&bp.y===y&&bp.status!=='complete')){showToast('A construction blueprint already occupies that tile.');return true}
- const placed=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];\n if(buildAsset.category!=='Floors'&&placed.some(a=>Math.round(a.x)===x&&Math.round(a.y)===y)){showToast('That tile is already occupied.');return true}
+ const placed=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
+ if(buildAsset.category!=='Floors'&&placed.some(a=>Math.round(a.x)===x&&Math.round(a.y)===y)){showToast('That tile is already occupied.');return true}
  const inside=world.buildings.some(b=>x>=b.x-.5&&x<b.x+b.w-.5&&y>=b.y-.5&&y<b.y+b.h-.5);
  const structural=['Floors','Walls','Doors'].includes(buildAsset.category);
  if(inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
