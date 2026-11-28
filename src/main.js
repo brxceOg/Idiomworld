@@ -442,6 +442,12 @@ function updateDoorAnimations(dt){
   d.openAmount+=Math.sign(target-d.openAmount)*Math.min(Math.abs(target-d.openAmount),dt*rate);
  }
 }
+function settleDoorPassage(p){
+ if(!p.doorPassage)return;
+ const d=findDoorById(p.doorPassage.buildingId,p.doorPassage.doorId);if(!d){p.doorPassage=null;return}
+ const coord=d.orientation==='vertical'?p.x:p.y,side=Math.sign(coord-p.doorPassage.line);
+ if(side&&side!==p.doorPassage.startSide&&(!p.walking||Math.abs(coord-p.doorPassage.line)>.28)){d.targetOpen=false;p.doorPassage=null}
+}
 function advanceSurvivor(p,next,dt,speed){
  if(p.doorPassage){
   const active=findDoorById(p.doorPassage.buildingId,p.doorPassage.doorId);
@@ -559,6 +565,7 @@ function update(dt){
  updateDoorAnimations(dt);
  let changed=false;
  for(const p of world.people){
+  settleDoorPassage(p);
   if(p.arriving&&!p.arrived){
    const path=p.arrivalPath||[];
    if(p.arrivalIndex>=path.length){p.arrived=true;p.arriving=false;p.home=true;changed=true;continue}
