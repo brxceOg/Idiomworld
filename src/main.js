@@ -343,7 +343,107 @@ function showIntro(){selected=null;viewMode='world';planMode=false;syncModeUI();
 function arrivalSpots(b){if(b.type==='Farmhouse')return[[.55,1.42],[1.52,1.48],[2.48,1.38],[3.58,1.43],[.55,3.48],[1.62,3.48],[2.38,3.52],[3.58,3.48]].map(([x,y])=>({x:b.x+x,y:b.y+y}));const cols=4,rows=2;return Array.from({length:8},(_,i)=>({x:b.x+.62+(i%cols)*((b.w-1.24)/(cols-1)),y:b.y+.68+Math.floor(i/cols)*(Math.max(.55,b.h-1.36))}))}
 function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.tx=spots[i].x;p.ty=spots[i].y;p.arriving=true;p.arrived=false;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.';drawArrival();showToast('Headquarters selected. The group is on its way.');saveWorld();draw()}
 function drawArrival(){$('arrival-list').innerHTML=world.people.map(p=>`<div class="arrival-person"><i></i><span>${p.name}</span><small style="margin-left:auto;color:#a9b88a">${p.arrived?'ARRIVED':'TRAVELLING'}</small></div>`).join('')}
-function update(dt){if(!world.headquarters)return;let changed=false;for(const p of world.people){if(!p.arriving||p.arrived)continue;p.progress=Math.min(1,p.progress+dt*.18);const t=p.progress;p.x=p.sx+(p.tx-p.sx)*t;p.y=p.sy+(p.ty-p.sy)*t;if(t>=1){p.x=p.tx;p.y=p.ty;p.arrived=true;p.arriving=false;p.home=true;changed=true}}if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}}
+const ROAM_STEP=.25;
+function survivorWalkable(b,x,y){
+ const lx=x-b.x,ly=y-b.y;
+ if(lx<.28||ly<.28||lx>b.w-.28||ly>b.h-.28)return false;
+ if(b.type==='Farmhouse'){
+  // Solid partition segments; the deliberate door openings remain traversable.
+  if(Math.abs(lx-2)<.115&&(ly<.91||ly>2.22&&ly<3.72))return false;
+  if(Math.abs(ly-2)<.115&&(lx<1.07||lx>2.82))return false;
+  const blocked=[
+   [.38,.30,.76,.64],[1.23,.31,1.65,.55],[.925,.83,1.475,1.17],
+   [3.10,.19,3.38,1.01],[2.85,1.00,3.23,1.28],
+   [.61,2.45,1.43,2.75],[.91,3.28,1.29,3.52],
+   [2.54,2.26,3.22,3.18],[3.37,2.17,3.67,2.51]
+  ];
+  if(blocked.some(([x1,y1,x2,y2])=>lx>x1&&lx<x2&&ly>y1&&ly<y2))return false;
+ }else{
+  // Keep a modest clearance around the center of generated furniture footprints.
+  const items=b.contents||[];
+  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
+   const fx=i%b.w+.5,fy=Math.floor(i/b.w)+.5;
+   if(Math.abs(lx-fx)<.27&&Math.abs(ly-fy)<.27)return false;
+  }
+ }
+ return true;
+}
+function roamNodeKey(ix,iy){return ix+','+iy}
+function nearestRoamNode(b,x,y){
+ const maxX=Math.floor((b.w-.56)/ROAM_STEP),maxY=Math.floor((b.h-.56)/ROAM_STEP);
+ let best=null,dist=Infinity;
+ for(let iy=0;iy<=maxY;iy++)for(let ix=0;ix<=maxX;ix++){
+  const px=b.x+.28+ix*ROAM_STEP,py=b.y+.28+iy*ROAM_STEP;
+  if(!survivorWalkable(b,px,py))continue;
+  const d=(px-x)*(px-x)+(py-y)*(py-y);
+  if(d<dist){dist=d;best={ix,iy,x:px,y:py}}
+ }
+ return best;
+}
+function findSurvivorPath(b,from,to){
+ const start=nearestRoamNode(b,from.x,from.y),goal=nearestRoamNode(b,to.x,to.y);
+ if(!start||!goal)return[];
+ const key=roamNodeKey(start.ix,start.iy),goalKey=roamNodeKey(goal.ix,goal.iy);
+ const queue=[start],came=new Map([[key,null]]),nodes=new Map([[key,start]]);
+ for(let head=0;head<queue.length;head++){
+  const cur=queue[head],ck=roamNodeKey(cur.ix,cur.iy);
+  if(ck===goalKey)break;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const ix=cur.ix+dx,iy=cur.iy+dy,nk=roamNodeKey(ix,iy);
+   if(came.has(nk))continue;
+   const x=b.x+.28+ix*ROAM_STEP,y=b.y+.28+iy*ROAM_STEP;
+   if(ix<0||iy<0||x>b.x+b.w-.28||y>b.y+b.h-.28||!survivorWalkable(b,x,y))continue;
+   const node={ix,iy,x,y};came.set(nk,ck);nodes.set(nk,node);queue.push(node);
+  }
+ }
+ if(!came.has(goalKey))return[];
+ const path=[];let k=goalKey;
+ while(k&&k!==key){path.push(nodes.get(k));k=came.get(k)}
+ path.reverse();return path;
+}
+function chooseRoamPath(p,b){
+ const others=world.people.filter(q=>q!==p&&q.arrived);
+ const candidates=[];
+ const nx=Math.max(1,Math.floor((b.w-.56)/ROAM_STEP)),ny=Math.max(1,Math.floor((b.h-.56)/ROAM_STEP));
+ for(let iy=0;iy<=ny;iy++)for(let ix=0;ix<=nx;ix++){
+  const x=b.x+.28+ix*ROAM_STEP,y=b.y+.28+iy*ROAM_STEP;
+  if(!survivorWalkable(b,x,y)||Math.hypot(x-p.x,y-p.y)<.8)continue;
+  if(others.some(q=>Math.hypot(x-q.x,y-q.y)<.48))continue;
+  candidates.push({x,y});
+ }
+ // Shuffle deterministically per survivor and time slice, then choose a reachable destination.
+ for(let i=candidates.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]]}
+ for(const target of candidates.slice(0,Math.min(36,candidates.length))){
+  const path=findSurvivorPath(b,p,target);
+  if(path.length>2){p.roamPath=path;p.roamIndex=0;p.roamTarget=target;p.roamWait=1.2+Math.random()*3.2;return true}
+ }
+ p.roamWait=1+Math.random()*2;return false;
+}
+function update(dt){
+ if(!world.headquarters)return;
+ let changed=false;
+ for(const p of world.people){
+  if(p.arriving&&!p.arrived){
+   p.progress=Math.min(1,p.progress+dt*.18);const t=p.progress;
+   p.x=p.sx+(p.tx-p.sx)*t;p.y=p.sy+(p.ty-p.sy)*t;
+   if(t>=1){p.x=p.tx;p.y=p.ty;p.arrived=true;p.arriving=false;p.home=true;changed=true}
+   continue;
+  }
+ }
+ if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}
+ if(!world.people.every(p=>p.arrived))return;
+ const hq=world.buildings.find(b=>b.id===world.headquarters);if(!hq)return;
+ for(const p of world.people){
+  if(!p.roamPath||p.roamIndex>=p.roamPath.length){
+   p.walking=false;p.roamWait=(p.roamWait||0)-dt;
+   if(p.roamWait<=0)chooseRoamPath(p,hq);
+   continue;
+  }
+  const next=p.roamPath[p.roamIndex],dx=next.x-p.x,dy=next.y-p.y,dist=Math.hypot(dx,dy);
+  if(dist<.035){p.x=next.x;p.y=next.y;p.roamIndex++;continue}
+  const step=Math.min(dist,dt*.62);p.x+=dx/dist*step;p.y+=dy/dist*step;p.walking=true;p.walkPhase=(p.walkPhase||0)+dt*11;
+ }
+}
 function loop(ts){const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;update(dt);draw();requestAnimationFrame(loop)}
 function toWorld(sx,sy){return{x:(sx-view.w/2-cam.x)/(26*cam.z),y:(sy-view.h*.46-cam.y)/(26*cam.z)}}
 function hitTest(x,y){for(const b of [...world.buildings].reverse()){if(x>=b.x-.5&&x<=b.x+b.w-.5&&y>=b.y-.5&&y<=b.y+b.h-.5)return b}return null}
@@ -375,7 +475,7 @@ function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show')
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('aftermath-worlds',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveWorld(){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readwrite');tx.objectStore('saves').put(world,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();$('save-state').textContent='SAVED';showToast('World saved on this device.')}catch(e){try{localStorage.setItem('aftermath-save',JSON.stringify(world));$('save-state').textContent='SAVED';showToast('World saved locally.')}catch{showToast('Could not save this world.')}}}
 async function loadWorld(){try{const db=await openDB();const data=await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readonly'),req=tx.objectStore('saves').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(data)return data}catch{}try{return JSON.parse(localStorage.getItem('aftermath-save'))}catch{return null}}
-async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){world.people.forEach((p,i)=>{p.x=selected.x+.7+((i*1.37)%(Math.max(.6,selected.w-1.4)));p.y=selected.y+.7+((i*2.11)%(Math.max(.6,selected.h-1.4)));p.arrived=true;p.arriving=false;p.home=true})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
+async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
 canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
 $('claim-btn').addEventListener('click',chooseHQ);$('inspect-interior-btn').addEventListener('click',enterInterior);$('world-view-btn').addEventListener('click',enterWorld);$('plan-btn').addEventListener('click',togglePlan);$('close-inspector').addEventListener('click',showIntro);$('zoom-in').addEventListener('click',()=>zoom(1.18));$('zoom-out').addEventListener('click',()=>zoom(.85));$('recenter-btn').addEventListener('click',center);$('save-btn').addEventListener('click',saveWorld);$('new-world-btn').addEventListener('click',()=>{if(!confirm('Generate a new settlement? Your current world will be replaced on this device.'))return;world=generate();selected=null;showIntro();updateMeta();center();saveWorld();showToast('A new region has been generated.')});
 addEventListener('resize',resize);document.addEventListener('contextmenu',e=>e.preventDefault());boot().then(()=>requestAnimationFrame(loop));
