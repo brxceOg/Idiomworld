@@ -85,3 +85,7 @@ Use needs- and priority-driven decision-making (utility-based or similarly expla
 - Treat iPhone Safari as the primary compatibility target.
 
 Exact map dimensions, balance values, simulation rates, and generation probabilities remain open for implementation and testing.
+
+## Room planning and construction
+
+Planning mode uses touch/mouse drag selection to define custom rectangular room footprints on the existing tile grid. Each plan has visible timber and stone requirements. Survivors harvest nearby world resources and deliver them to the plan before work progresses. Existing interior fixtures are selectable and dismantlable while planning; this is the foundation for a future full structure editor with placeable furniture, walls, doors, and fixtures.
