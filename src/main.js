@@ -38,65 +38,78 @@ function makePeople(r){const names=[];while(names.length<8){let n=pick(r,firstNa
  return names.map((name,i)=>({id:i,name,age:int(r,21, sixty()),role:roles[i][0],skill:roles[i][1],trait:roles[i][2],mood:pick(r,['Wary','Determined','Exhausted','Hopeful','Quiet']),relation:i===0?'Knows everyone':links.find(x=>x[0]===i)?.[1]||'Part of the group',x:17+(i%4)*.5,y:33+Math.floor(i/4)*.6,tx:0,ty:0,progress:0,arrived:false,arriving:false,home:false,seed:int(r,0,999)}));
 }
 function sixty(){return 60}
-function project(x,y){return{x:(x-y)*28,y:(x+y)*14}}
+function project(x,y){return{x:x*26,y:y*26}}
 function screenPoint(x,y){const p=project(x,y);return{x:view.w/2+cam.x+p.x*cam.z,y:view.h*.46+cam.y+p.y*cam.z}}
 function resize(){const d=Math.min(devicePixelRatio||1,2);view={w:innerWidth,h:innerHeight,dpr:d};canvas.width=Math.round(view.w*d);canvas.height=Math.round(view.h*d);ctx.setTransform(d,0,0,d,0,0);draw()}
 function poly(points,fill,stroke=null,width=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 function diamond(x,y,w,h,color){poly([{x,y:y-h/2},{x:x+w/2,y},{x,y:y+h/2},{x:x-w/2,y}],color)}
 function iso(x,y,z=0){const p=screenPoint(x,y);return{x:p.x,y:p.y-z*cam.z}}
-function drawTile(t){const p=iso(t.x,t.y),w=28*cam.z,h=14*cam.z;diamond(p.x,p.y,w+.7,h+.7,t.ground);if(t.detail==='tuft'){ctx.strokeStyle='rgba(30,50,32,.32)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-2*cam.z,p.y-5*cam.z);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+3*cam.z,p.y-4*cam.z);ctx.stroke()}if(t.detail==='stone'){ctx.fillStyle='#777b69';ctx.beginPath();ctx.ellipse(p.x,p.y-2*cam.z,3*cam.z,2*cam.z,0,0,TAU);ctx.fill()}}
-function drawWater(){const w=world.water;for(let y=0;y<world.size;y++)for(let x=0;x<world.size;x++){const dx=(x-w.x)/w.rx,dy=(y-w.y)/w.ry;if(dx*dx+dy*dy<1){const p=iso(x,y);diamond(p.x,p.y,28*cam.z,14*cam.z,world.biome.water);if((x+y)%4===0){ctx.strokeStyle='rgba(206,213,180,.19)';ctx.beginPath();ctx.moveTo(p.x-4*cam.z,p.y);ctx.lineTo(p.x+3*cam.z,p.y);ctx.stroke()}}}}
+function drawTile(t){
+ const p=iso(t.x,t.y),s=26*cam.z;
+ ctx.fillStyle=t.wet?'rgba(55,83,69,.38)':t.ground;ctx.fillRect(p.x-s/2,p.y-s/2,s+.5,s+.5);
+ ctx.strokeStyle='rgba(27,38,29,.13)';ctx.lineWidth=.55;ctx.strokeRect(p.x-s/2,p.y-s/2,s,s);
+ if(t.detail==='tuft'){ctx.strokeStyle='rgba(35,53,34,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-3*cam.z,p.y+2*cam.z);ctx.lineTo(p.x,p.y-4*cam.z);ctx.lineTo(p.x+4*cam.z,p.y+2*cam.z);ctx.stroke()}
+ if(t.detail==='stone'){ctx.fillStyle='#777b69';ctx.beginPath();ctx.ellipse(p.x,p.y,4*cam.z,3*cam.z,-.3,0,TAU);ctx.fill()}
+}
+function drawWater(){const w=world.water;for(let y=0;y<world.size;y++)for(let x=0;x<world.size;x++){const dx=(x-w.x)/w.rx,dy=(y-w.y)/w.ry;if(dx*dx+dy*dy<1){const p=iso(x,y),s=26*cam.z;ctx.fillStyle=world.biome.water;ctx.fillRect(p.x-s/2,p.y-s/2,s+.5,s+.5);if((x+y)%4===0){ctx.strokeStyle='rgba(206,213,180,.2)';ctx.beginPath();ctx.moveTo(p.x-5*cam.z,p.y);ctx.lineTo(p.x+5*cam.z,p.y);ctx.stroke()}}}}
 function drawTree(t){const p=iso(t.x,t.y),s=t.s*cam.z;ctx.fillStyle='rgba(15,23,17,.25)';ctx.beginPath();ctx.ellipse(p.x+4*s/10,p.y, s*.7,s*.28,0,0,TAU);ctx.fill();ctx.fillStyle='#554b39';ctx.fillRect(p.x-s*.12,p.y-s*.9,s*.24,s*.95);for(let k=0;k<3;k++){ctx.fillStyle=t.tone;ctx.beginPath();ctx.arc(p.x+(k-1)*s*.18,p.y-s*(.75+k*.12),s*(.42-k*.055),0,TAU);ctx.fill()}ctx.fillStyle='rgba(210,204,158,.12)';ctx.beginPath();ctx.arc(p.x-s*.14,p.y-s*.83,s*.19,0,TAU);ctx.fill()}
 function drawRock(t){const p=iso(t.x,t.y),s=t.s*cam.z;poly([{x:p.x-s,y:p.y},{x:p.x-s*.55,y:p.y-s*.6},{x:p.x+s*.3,y:p.y-s*.72},{x:p.x+s,y:p.y-s*.12},{x:p.x+s*.7,y:p.y+s*.15}], '#77796a','#4d594d',.7)}
-function footprintCorners(b){return [iso(b.x-.5,b.y-.5),iso(b.x+b.w-.5,b.y-.5),iso(b.x+b.w-.5,b.y+b.h-.5),iso(b.x-.5,b.y+b.h-.5)]}
 function drawBuilding(b){
- const c=footprintCorners(b),lift=(b.type==='Warehouse'?30:b.type==='Motel'?22:26)*cam.z;
- const roof=c.map(p=>({x:p.x,y:p.y-lift}));
- // ground contact is the exact logical tile footprint; walls rise from those snapped corners.
- poly([{x:c[0].x,y:c[0].y+2},{x:c[1].x,y:c[1].y+2},{x:c[2].x,y:c[2].y+2},{x:c[3].x,y:c[3].y+2}],'rgba(10,16,12,.32)');
- poly([c[1],c[2],{x:c[2].x,y:c[2].y-lift},{x:c[1].x,y:c[1].y-lift}],b.type==='Motel'?'#756b58':'#625f51','#3b493d');
- poly([c[2],c[3],{x:c[3].x,y:c[3].y-lift},{x:c[2].x,y:c[2].y-lift}],b.type==='Warehouse'?'#77776a':'#887d68','#3b493d');
- const roofColor=b.type==='Warehouse'?'#59665c':b.type==='Farmhouse'?'#705d4b':'#6d5f50';
- poly(roof,roofColor,'#344238',1);
- // A broken roof reveals a small portion of the floor, while inspection switches to a full cutaway.
- if(b.condition<58){poly([roof[0],{x:roof[0].x+(roof[1].x-roof[0].x)*.35,y:roof[0].y+(roof[1].y-roof[0].y)*.35},{x:roof[0].x+(roof[3].x-roof[0].x)*.35,y:roof[0].y+(roof[3].y-roof[0].y)*.35}], '#827b66','rgba(35,42,34,.5)',.7)}
- ctx.fillStyle='#303c37';const mid={x:(c[1].x+c[2].x)/2,y:(c[1].y+c[2].y)/2-lift*.55};ctx.fillRect(mid.x-3*cam.z,mid.y-5*cam.z,6*cam.z,10*cam.z);
- // Footprint edge follows the same tile-boundary coordinates used by placement.
- ctx.strokeStyle=world.headquarters===b.id?'#d7b57d':selected?.id===b.id?'#e4c38e':'rgba(20,29,22,.8)';
- ctx.lineWidth=world.headquarters===b.id?2.2:1;ctx.setLineDash(selected?.id===b.id?[4,3]:[]);
- ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.setLineDash([]);
- if(world.headquarters===b.id){ctx.fillStyle='#e0c08a';ctx.font=`bold ${9*cam.z+3}px Manrope`;ctx.textAlign='center';const center=iso(b.x+b.w/2-.5,b.y+b.h/2-.5);ctx.fillText('HEADQUARTERS',center.x,center.y-lift-8)}
- const label=iso(b.x+b.w/2-.5,b.y+b.h-.5);ctx.fillStyle='#eee4ce';ctx.font=`600 ${Math.max(8,10*cam.z)}px Manrope`;ctx.textAlign='center';ctx.fillText(b.name,label.x,label.y+12*cam.z);
-}
-function drawBlueprints(){
- if(!world.blueprints)return;
- for(const bp of world.blueprints){const fake={x:bp.x,y:bp.y,w:bp.w,h:bp.h},c=footprintCorners(fake);poly(c,'rgba(111,173,196,.16)','#8fc4d8',1.5);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#a6d7e6';ctx.lineWidth=1.2;ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.restore();const p=iso(bp.x+bp.w/2-.5,bp.y+bp.h/2-.5);ctx.fillStyle='#c5e5ee';ctx.font='9px DM Mono';ctx.textAlign='center';ctx.fillText('PLANNED',p.x,p.y)}}
-function drawInterior(){
- const b=selected;if(!b)return;
- ctx.fillStyle='#202923';ctx.fillRect(0,0,view.w,view.h);
- const scale=Math.min((view.w-50)/(b.w+2),(view.h-210)/(b.h+2),54),tw=scale,th=scale*.72;
- const ox=(view.w-b.w*tw)/2,oy=Math.max(100,(view.h-b.h*th)/2-10);
- const roomCount=b.layout?.length||b.rooms.length,cols=Math.min(b.w,Math.ceil(Math.sqrt(roomCount*b.w/Math.max(1,b.h)))),rows=Math.ceil(roomCount/cols);
- for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){const px=ox+x*tw,py=oy+y*th;ctx.fillStyle=(x+y)%2?'#777765':'#817e6c';ctx.fillRect(px,py,tw,th);ctx.strokeStyle='rgba(37,43,35,.22)';ctx.strokeRect(px,py,tw,th)}
- const gap=.12,roomW=b.w/cols,roomH=b.h/rows;
- for(let i=0;i<roomCount;i++){const rx=i%cols,ry=Math.floor(i/cols),x=ox+rx*roomW*tw,y=oy+ry*roomH*th,w=roomW*tw,h=roomH*th;
-   ctx.fillStyle='rgba(47,57,47,.16)';ctx.fillRect(x+2,y+2,w-4,h-4);
-   ctx.strokeStyle='#d2c5a5';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);
-   ctx.fillStyle='#eee1c5';ctx.font='600 11px Manrope';ctx.textAlign='left';ctx.fillText((b.layout?.[i]?.name||b.rooms[i]||'ROOM').toUpperCase(),x+8,y+17);
-   const furniture=(b.contents||[]).slice(i%Math.max(1,b.contents.length),i%Math.max(1,b.contents.length)+1)[0]||'Debris';
-   ctx.fillStyle='#554b3b';ctx.fillRect(x+w*.2,y+h*.38,Math.max(12,w*.42),Math.max(9,h*.23));ctx.strokeStyle='#b39b75';ctx.lineWidth=1;ctx.strokeRect(x+w*.2,y+h*.38,Math.max(12,w*.42),Math.max(9,h*.23));
-   ctx.fillStyle='#d4c5a6';ctx.font='9px DM Mono';ctx.fillText(furniture,x+8,y+h-9);
-   if(b.layout?.[i]?.condition<60){ctx.fillStyle='rgba(177,102,75,.2)';ctx.fillRect(x,y,w,h);ctx.fillStyle='#e1a18a';ctx.font='9px DM Mono';ctx.fillText('DAMAGE',x+w-55,y+17)}
+ const s=26*cam.z,x0=b.x,y0=b.y,w=b.w,h=b.h;
+ const selectedHere=selected?.id===b.id||world.headquarters===b.id;
+ const wall='#3e4339',wallTop='#777361',floorA='#918a75',floorB='#817b69';
+ // Opaque floor tiles: there is no transparent overlay or floating building sprite.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const p=iso(x0+x,y0+y);ctx.fillStyle=(x+y)%2?floorA:floorB;
+  ctx.fillRect(p.x-s/2,p.y-s/2,s+.4,s+.4);
+  ctx.strokeStyle='rgba(44,43,34,.28)';ctx.lineWidth=.65;ctx.strokeRect(p.x-s/2,p.y-s/2,s,s);
  }
- // Door threshold and room label; the building remains damaged, not magically restored.
- ctx.fillStyle='#c7a879';ctx.fillRect(ox+b.w*tw*.46,oy+b.h*th-3,tw*.18,7);
- ctx.fillStyle='#e8dec9';ctx.textAlign='center';ctx.font='11px DM Mono';ctx.fillText(b.name.toUpperCase()+' · INTERIOR CUTAWAY',view.w/2,oy-18);
- ctx.fillStyle='#a9b39f';ctx.font='10px Manrope';ctx.fillText('ROOF HIDDEN · ROOMS, FIXTURES & DAMAGE VISIBLE',view.w/2,oy+b.h*th+28);
+ // Interior room divisions are actual wall segments aligned to tile edges.
+ const roomCount=b.layout?.length||b.rooms.length,cols=Math.min(w,Math.ceil(Math.sqrt(roomCount*w/Math.max(1,h)))),rows=Math.ceil(roomCount/cols);
+ if(roomCount>1){
+  for(let k=1;k<cols;k++){const gx=x0+Math.round(k*w/cols);for(let y=0;y<h;y++){if(y===Math.floor(h/2)&&k===1)continue;const p=iso(gx-.5,y0+y);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.055,p.y-s/2,s*.11,s)}}
+  for(let k=1;k<rows;k++){const gy=y0+Math.round(k*h/rows);for(let x=0;x<w;x++){if(x===Math.floor(w/2)&&k===1)continue;const p=iso(x0+x,gy-.5);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.055,s,s*.11)}}
+ }
+ // Perimeter walls: thick, opaque, with a visible entrance opening.
+ for(let x=0;x<w;x++){for(const y of [0,h-1]){if(y===h-1&&x===Math.floor(w/2))continue;const p=iso(x0+x,y0+y);ctx.fillStyle=wallTop;ctx.fillRect(p.x-s/2,p.y-s/2,s,s*.16);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.34,s,s*.18)}}
+ for(let y=1;y<h-1;y++){for(const x of [0,w-1]){const p=iso(x0+x,y0+y);ctx.fillStyle=wallTop;ctx.fillRect(p.x-s/2,p.y-s/2,s*.16,s);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.34,p.y-s/2,s*.18,s)}}
+ // Door threshold is a real gap in the south wall.
+ const door=iso(x0+Math.floor(w/2),y0+h-1);ctx.fillStyle='#b58c5d';ctx.fillRect(door.x-s*.34,door.y-s*.12,s*.68,s*.24);
+ // Furniture occupies visible floor tiles, rather than being listed as labels on a fake room card.
+ const items=b.contents||[];
+ for(let i=0;i<Math.min(items.length,w*h-1);i++){
+  const fx=x0+(i%w),fy=y0+Math.floor(i/w),p=iso(fx,fy),kind=items[i].toLowerCase();
+  let color=kind.includes('bed')?'#8a6d59':kind.includes('shelf')?'#655847':kind.includes('kitchen')||kind.includes('range')?'#555a50':kind.includes('bench')?'#806c50':'#75624d';
+  const fw=s*(kind.includes('shelf')?.68:.58),fh=s*(kind.includes('bed')?.58:.46);
+  ctx.fillStyle='rgba(26,29,23,.25)';ctx.fillRect(p.x-fw/2+2,p.y-fh/2+3,fw,fh);
+  ctx.fillStyle=color;ctx.fillRect(p.x-fw/2,p.y-fh/2,fw,fh);
+  ctx.strokeStyle='#b09a75';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(p.x-fw/2,p.y-fh/2,fw,fh);
+  if(kind.includes('bed')){ctx.fillStyle='#c7b99c';ctx.fillRect(p.x-fw*.38,p.y-fh*.34,fw*.76,fh*.28)}
+ }
+ // Structural damage is attached to a few wall segments, not a global transparent wash.
+ if(b.condition<62){const p=iso(x0+w-1,y0+Math.floor(h/2));ctx.strokeStyle='#b77d63';ctx.lineWidth=2*cam.z;ctx.beginPath();ctx.moveTo(p.x-s*.42,p.y-s*.25);ctx.lineTo(p.x-s*.12,p.y+s*.2);ctx.lineTo(p.x+s*.22,p.y-s*.1);ctx.stroke()}
+ // Unselected ruins keep their roof shown. The focused building uses a true roof-off cutaway.
+ if(!selectedHere){
+  ctx.fillStyle=b.type==='Warehouse'?'#5b6258':b.type==='Farmhouse'?'#705b48':'#66584a';
+  ctx.fillRect(iso(x0,y0).x-s/2,iso(x0,y0).y-s/2,w*s,h*s);
+  ctx.strokeStyle='#343c34';ctx.lineWidth=2*cam.z;ctx.strokeRect(iso(x0,y0).x-s/2,iso(x0,y0).y-s/2,w*s,h*s);
+  // Roof damage openings are opaque holes exposing the same floor beneath.
+  if(b.condition<58){ctx.clearRect(iso(x0+Math.floor(w*.55),y0+Math.floor(h*.35)).x-s*.35,iso(x0+Math.floor(w*.55),y0+Math.floor(h*.35)).y-s*.35,s*.7,s*.7)}
+ }else{
+  ctx.strokeStyle=world.headquarters===b.id?'#e3c28a':'#e7d1a5';ctx.lineWidth=2.2*cam.z;ctx.strokeRect(iso(x0,y0).x-s/2,iso(x0,y0).y-s/2,w*s,h*s);
+ }
+ const label=iso(x0+w/2-.5,y0-.35);ctx.fillStyle='#f0e7d2';ctx.font=`600 ${Math.max(8,10*cam.z)}px Manrope`;ctx.textAlign='center';ctx.fillText(b.name,label.x,label.y);
 }
-function drawPerson(person){const p=iso(person.x,person.y),s=cam.z;ctx.fillStyle='rgba(12,18,14,.35)';ctx.beginPath();ctx.ellipse(p.x,p.y+3*s,4*s,2*s,0,0,TAU);ctx.fill();ctx.fillStyle=['#c08e64','#8a9c7d','#b8aa8a','#778c9b','#b47c6d','#c5b58b','#8d9d9b','#a18baf'][person.id];ctx.beginPath();ctx.ellipse(p.x,p.y-7*s,3.5*s,5.5*s,0,0,TAU);ctx.fill();ctx.fillStyle='#d6b58b';ctx.beginPath();ctx.arc(p.x,p.y-13*s,3*s,0,TAU);ctx.fill();if(person.arrived){ctx.fillStyle='#d8c69d';ctx.font=` ${8*cam.z+3}px Manrope`;ctx.textAlign='center';ctx.fillText(person.name.split(' ')[0],p.x,p.y-20*s)}}
+function drawPerson(person){
+ const p=iso(person.x,person.y),s=cam.z;
+ ctx.fillStyle='rgba(12,18,14,.42)';ctx.beginPath();ctx.ellipse(p.x+1*s,p.y+4*s,5*s,2.5*s,0,0,TAU);ctx.fill();
+ ctx.fillStyle=['#c08e64','#8a9c7d','#b8aa8a','#778c9b','#b47c6d','#c5b58b','#8d9d9b','#a18baf'][person.id];
+ ctx.fillRect(p.x-3.2*s,p.y-4*s,6.4*s,8*s);
+ ctx.fillStyle='#d6b58b';ctx.beginPath();ctx.arc(p.x,p.y-6*s,3.2*s,0,TAU);ctx.fill();
+ if(person.arrived){ctx.fillStyle='#f0dfb8';ctx.font=`bold ${Math.max(7,8*cam.z)}px Manrope`;ctx.textAlign='center';ctx.fillText(person.name.split(' ')[0],p.x,p.y-11*s)}
+}
 function draw(){
  if(!world||!view.w)return;
- if(viewMode==='interior'){drawInterior();return}
  ctx.clearRect(0,0,view.w,view.h);const grad=ctx.createLinearGradient(0,0,0,view.h);grad.addColorStop(0,'#354439');grad.addColorStop(1,'#26362d');ctx.fillStyle=grad;ctx.fillRect(0,0,view.w,view.h);
  for(const row of world.tiles)for(const t of row)drawTile(t);drawWater();
  const objects=[...world.trees.map(o=>({y:o.y+.4,kind:'tree',o})),...world.rocks.map(o=>({y:o.y+.3,kind:'rock',o})),...world.buildings.map(o=>({y:o.y+o.h,kind:'building',o})),...world.people.map(o=>({y:o.y+.5,kind:'person',o}))].sort((a,b)=>a.y-b.y);
@@ -109,25 +122,25 @@ function updateMeta(){$('biome-label').textContent=world.biome.name;$('seed-labe
 function renderSurvivors(){$('survivor-strip').innerHTML=world.people.map(p=>`<span class="survivor-token" title="${p.name} · ${p.role}">${p.name.split(' ')[0].slice(0,1)}<small style="font-size:7px;position:absolute;bottom:2px;right:3px;opacity:.7">${p.id+1}</small></span>`).join('')}
 function inspect(b){selected=b;viewMode='world';syncModeUI(); $('empty-state').hidden=true;$('building-state').hidden=false;$('claimed-state').hidden=true;$('inspect-kicker').textContent='BUILDING ASSESSMENT';$('building-type').textContent='ABANDONED '+b.type.toUpperCase();$('building-name').textContent=b.name;$('building-desc').textContent=b.desc;$('condition-chip').textContent=b.condition>78?'WORN BUT SOUND':b.condition>58?'DAMAGED':'SEVERELY DAMAGED';$('condition-chip').style.borderColor=b.condition<55?'#bd7768':'#a47c59';$('stats-grid').innerHTML=`<div class="stat"><strong>${b.condition}%</strong><span>STRUCTURE</span></div><div class="stat"><strong>${b.rooms.length}</strong><span>ROOMS / AREAS</span></div><div class="stat"><strong>${b.repair}d</strong><span>REPAIR EST.</span></div>`;$('contents-list').innerHTML=b.contents.map(x=>`<span class="tag">${x}</span>`).join('');$('hazard-list').innerHTML=b.risks.map(x=>`<div class="concern">${x}</div>`).join('');$('potential-text').textContent=b.potential;$('claim-btn').hidden=!!world.headquarters;$('claim-btn').textContent='MAKE THIS OUR HEADQUARTERS ↗';draw()}
 function showIntro(){selected=null;viewMode='world';planMode=false;syncModeUI();$('empty-state').hidden=false;$('building-state').hidden=true;$('claimed-state').hidden=true;$('inspect-kicker').textContent='SETTLEMENT SCOUTING';renderSurvivors();draw()}
-function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;world.people.forEach((p,i)=>{const angle=i/8*TAU;p.tx=selected.x+selected.w/2+Math.cos(angle)*2.1;p.ty=selected.y+selected.h/2+Math.sin(angle)*1.7;p.arriving=true;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.';drawArrival();showToast('Headquarters selected. The group is on its way.');saveWorld();draw()}
+function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';planMode=false;syncModeUI();world.headquarters=selected.id;selected.claimed=true;world.people.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.tx=selected.x+1+(i%Math.max(1,selected.w-2));p.ty=selected.y+1+Math.floor(i/Math.max(1,selected.w-2))%Math.max(1,selected.h-2);p.arriving=true;p.arrived=false;p.progress=0});$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected.name;$('arrival-copy').textContent='The group has chosen this place. One by one, they are making their way toward the building.';drawArrival();showToast('Headquarters selected. The group is on its way.');saveWorld();draw()}
 function drawArrival(){$('arrival-list').innerHTML=world.people.map(p=>`<div class="arrival-person"><i></i><span>${p.name}</span><small style="margin-left:auto;color:#a9b88a">${p.arrived?'ARRIVED':'TRAVELLING'}</small></div>`).join('')}
-function update(dt){if(!world.headquarters)return;let changed=false;for(const p of world.people){if(!p.arriving||p.arrived)continue;p.progress=Math.min(1,p.progress+dt*(.07+(p.id%3)*.008));const t=p.progress;p.x=p.x+(p.tx-p.x)*Math.min(1,dt*.8);p.y=p.y+(p.ty-p.y)*Math.min(1,dt*.8);if(t>=1&&Math.hypot(p.tx-p.x,p.ty-p.y)<.13){p.x=p.tx;p.y=p.ty;p.arrived=true;p.arriving=false;changed=true}}if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have reached their new headquarters. The building is still damaged, but it is theirs.';saveWorld()}}}
+function update(dt){if(!world.headquarters)return;let changed=false;for(const p of world.people){if(!p.arriving||p.arrived)continue;p.progress=Math.min(1,p.progress+dt*.18);const t=p.progress;p.x=p.sx+(p.tx-p.sx)*t;p.y=p.sy+(p.ty-p.sy)*t;if(t>=1){p.x=p.tx;p.y=p.ty;p.arrived=true;p.arriving=false;p.home=true;changed=true}}if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';saveWorld()}}}
 function loop(ts){const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;update(dt);draw();requestAnimationFrame(loop)}
-function toWorld(sx,sy){const px=(sx-view.w/2-cam.x)/cam.z,py=(sy-view.h*.46-cam.y)/cam.z;return{x:(px/28+py/14)/2,y:(py/14-px/28)/2}}
+function toWorld(sx,sy){return{x:(sx-view.w/2-cam.x)/(26*cam.z),y:(sy-view.h*.46-cam.y)/(26*cam.z)}}
 function hitTest(x,y){for(const b of [...world.buildings].reverse()){if(x>=b.x-.5&&x<=b.x+b.w-.5&&y>=b.y-.5&&y<=b.y+b.h-.5)return b}return null}
 function syncModeUI(){
  $('world-view-btn').classList.toggle('active',viewMode==='world'&&!planMode);
- $('interior-btn').classList.toggle('active',viewMode==='interior');
  $('plan-btn').classList.toggle('active',planMode);
- $('interior-btn').disabled=!selected;
+ $('plan-btn').disabled=!world.headquarters;
  $('plan-btn').textContent=planMode?'CANCEL PLAN':'＋ PLAN BUILD';
  $('map-hint').classList.toggle('plan-mode',planMode);$('map-hint').classList.toggle('interior-mode',viewMode==='interior');
- $('map-hint').textContent=viewMode==='interior'?'INTERIOR INSPECTION · ROOF HIDDEN':planMode?'PLANNING MODE · TAP A GRID TILE TO PLACE A 3×3 BLUEPRINT':'DRAG TO EXPLORE · TAP A BUILDING TO INSPECT';
+ $('map-hint').textContent=!world.headquarters?'SCOUT THE RUINS · SELECT A HEADQUARTERS TO BEGIN':planMode?'COLONY PLANNING · TAP A TILE TO PLACE A BLUEPRINT':'COLONY MAP · ROOFS HIDDEN ON SELECTED STRUCTURE';
 }
-function enterInterior(){if(!selected)return;viewMode='interior';planMode=false;syncModeUI();draw()}
+function enterInterior(){if(!selected)return;viewMode='world';planMode=false;cam.x=-(selected.x+selected.w/2)*26*cam.z;cam.y=-(selected.y+selected.h/2)*26*cam.z+view.h*.04;syncModeUI();draw()}
 function enterWorld(){viewMode='world';planMode=false;syncModeUI();draw()}
-function togglePlan(){if(viewMode==='interior')enterWorld();planMode=!planMode;syncModeUI();draw()}
+function togglePlan(){if(!world.headquarters){showToast('Choose a headquarters before construction becomes available.');return}planMode=!planMode;syncModeUI();draw()}
 function placeBlueprintAt(wx,wy){
+ if(!world.headquarters){showToast('Choose a headquarters before construction becomes available.');planMode=false;syncModeUI();return}
  const x=Math.round(wx),y=Math.round(wy),w=3,h=3;
  const overlaps=world.buildings.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)||world.blueprints.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y);
  if(overlaps){showToast('That footprint overlaps an existing structure or plan.');return}
@@ -138,12 +151,12 @@ function pointerDown(e){canvas.setPointerCapture(e.pointerId);pointers.set(e.poi
 function pointerMove(e){if(!pointers.has(e.pointerId)||!gesture)return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&gesture.mode==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;gesture.moved+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy}else if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(gesture.mode!=='pinch'){gesture.mode='pinch';gesture.dist=d;gesture.zoom=cam.z}cam.z=clamp(gesture.zoom*d/Math.max(gesture.dist,1),.42,1.65)}}
 function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&gesture.mode==='pan'&&gesture.moved<12&&pointers.size===1;pointers.delete(e.pointerId);if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)placeBlueprintAt(w.x,w.y);else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
 function zoom(f){cam.z=clamp(cam.z*f,.42,1.65);draw()}
-function center(){cam.z=.55;cam.x=0;cam.y=-project(world.size/2,world.size/2).y*cam.z;draw()}
+function center(){cam.z=clamp(Math.min((view.w-36)/(world.size*26),(view.h-150)/(world.size*26)),.42,.9);cam.x=-(world.size*13)*cam.z;cam.y=-(world.size*13)*cam.z+30;draw()}
 function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('aftermath-worlds',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveWorld(){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readwrite');tx.objectStore('saves').put(world,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();$('save-state').textContent='SAVED';showToast('World saved on this device.')}catch(e){try{localStorage.setItem('aftermath-save',JSON.stringify(world));$('save-state').textContent='SAVED';showToast('World saved locally.')}catch{showToast('Could not save this world.')}}}
 async function loadWorld(){try{const db=await openDB();const data=await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readonly'),req=tx.objectStore('saves').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(data)return data}catch{}try{return JSON.parse(localStorage.getItem('aftermath-save'))}catch{return null}}
 async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y)});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
 canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
-$('claim-btn').addEventListener('click',chooseHQ);$('inspect-interior-btn').addEventListener('click',enterInterior);$('world-view-btn').addEventListener('click',enterWorld);$('interior-btn').addEventListener('click',enterInterior);$('plan-btn').addEventListener('click',togglePlan);$('close-inspector').addEventListener('click',showIntro);$('zoom-in').addEventListener('click',()=>zoom(1.18));$('zoom-out').addEventListener('click',()=>zoom(.85));$('recenter-btn').addEventListener('click',center);$('save-btn').addEventListener('click',saveWorld);$('new-world-btn').addEventListener('click',()=>{if(!confirm('Generate a new settlement? Your current world will be replaced on this device.'))return;world=generate();selected=null;showIntro();updateMeta();center();saveWorld();showToast('A new region has been generated.')});
+$('claim-btn').addEventListener('click',chooseHQ);$('inspect-interior-btn').addEventListener('click',enterInterior);$('world-view-btn').addEventListener('click',enterWorld);$('plan-btn').addEventListener('click',togglePlan);$('close-inspector').addEventListener('click',showIntro);$('zoom-in').addEventListener('click',()=>zoom(1.18));$('zoom-out').addEventListener('click',()=>zoom(.85));$('recenter-btn').addEventListener('click',center);$('save-btn').addEventListener('click',saveWorld);$('new-world-btn').addEventListener('click',()=>{if(!confirm('Generate a new settlement? Your current world will be replaced on this device.'))return;world=generate();selected=null;showIntro();updateMeta();center();saveWorld();showToast('A new region has been generated.')});
 addEventListener('resize',resize);document.addEventListener('contextmenu',e=>e.preventDefault());boot().then(()=>requestAnimationFrame(loop));
