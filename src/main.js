@@ -361,7 +361,7 @@ function survivorWalkable(b,x,y){
   if(blocked.some(([x1,y1,x2,y2])=>lx>x1&&lx<x2&&ly>y1&&ly<y2))return false;
  }else{
   const items=b.contents||[];
-  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if((b.removedContents||[]).includes(i))continue;const fx=i%b.w,fy=Math.floor(i/b.w);if(Math.abs(lx-(fx+.5))<.34&&Math.abs(ly-(fy+.5))<.34)return false}
+  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if((b.removedContents||[]).includes(i))continue;const fx=i%b.w,fy=Math.floor(i/b.w);if(Math.abs(lx-fx)<.34&&Math.abs(ly-fy)<.34)return false}
  }
  return true;
 }
@@ -529,7 +529,7 @@ function moveBuildTask(p,dt){
  }
  const next=task.path[task.index];if(!next){task.path=[];return true}
  const dx=next.x-p.x,dy=next.y-p.y,d=Math.hypot(dx,dy);
- if(d<.06){p.x=next.x;p.y=next.y;task.index++;return true}
+ if(d<.035){p.x=next.x;p.y=next.y;task.index++;return true}
  advanceSurvivor(p,next,dt,.72);return true;
 }
 function assignBuildTask(p){
