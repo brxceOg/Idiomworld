@@ -72,11 +72,27 @@ function ensureBuildingLayers(b){
   for(let r=1;r<rows;r++)for(let c=0;c<cols;c++){const id='partition-h-'+r+'-'+c,at=yb[r],mid=(xb[c]+xb[c+1])/2;wall(id,'horizontal',at,xb[c],xb[c+1]);door(id+'-door',id,'horizontal',mid,at)}
  }
  b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls,doorways,doors:doorways.map(d=>({...d})),fixtures:kept};
- // Persist one explicit damaged component; low overall condition alone never
- // paints marks across unrelated floors, furniture, or structural pieces.
- if(!Object.prototype.hasOwnProperty.call(b.layers,'structuralDamage')){
-  b.layers.structuralDamage=b.condition<70?{wallId:'outer-east',anchor:'lower',severity:clamp((70-b.condition)/35,.35,1)}:null;
+ // Persist deterministic damage on actual wall intervals. Count and severity
+ // scale with condition, and selected intervals avoid door gaps.
+ if(!Array.isArray(b.layers.wallDamage)){
+  const candidates=[];
+  for(const run of walls){
+   const horizontal=run.axis==='horizontal',cuts=doorways.filter(d=>d.wallId===run.id)
+    .map(d=>({center:horizontal?d.x:d.y,half:.55})).sort((a,z)=>a.center-z.center);
+   const intervals=[];let cursor=run.start;
+   for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
+   if(cursor<run.end)intervals.push([cursor,run.end]);
+   for(const [a,z] of intervals)if(z-a>=.5)candidates.push({wallId:run.id,along:((a+z)/2)/Math.max(.001,run.end-run.start)});
+  }
+  const exterior=candidates.filter(v=>v.wallId.startsWith('outer-'));
+  const interior=candidates.filter(v=>!v.wallId.startsWith('outer-'));
+  const rank=list=>list.sort((a,z)=>visualHash(b.seed||1,walls.findIndex(r=>r.id===a.wallId)*19+a.along*997,43)-visualHash(b.seed||1,walls.findIndex(r=>r.id===z.wallId)*19+z.along*997,43));
+  const ordered=[...rank(exterior),...rank(interior)],condition=clamp(Number(b.condition)||0,0,100);
+  const count=condition>=92?0:Math.min(7,Math.max(1,Math.ceil((92-condition)/13)));
+  b.layers.wallDamage=ordered.slice(0,count).map((mark,i)=>({...mark,severity:clamp(((92-condition)/62)*(.72+visualHash(b.seed||1,i,59)*.48),.14,1)}));
  }
+ // Retire the previous single-wall marker from older saves.
+ delete b.layers.structuralDamage;
 }
 function fixtureWorldBounds(b,f){return{x:b.x-.5+f.x,y:b.y-.5+f.y,w:f.w,h:f.h}}
 function placedAssetWorldBounds(a){return a.kind==='Plant'?{x:a.x,y:a.y-.115,w:.64,h:.67}:{x:a.x,y:a.y-.04,w:.64,h:.52}}
@@ -236,21 +252,25 @@ function drawBuildingStructure(b){
    ctx.fillStyle='#55574b';ctx.fillRect(px,py,ww,hh);
    ctx.fillStyle='#a49a7e';if(horizontal)ctx.fillRect(px,py,ww,Math.max(1.4*cam.z,s*.035));else ctx.fillRect(px,py,Math.max(1.4*cam.z,s*.035),hh);
    ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
-   const damage=b.layers?.structuralDamage;
-   if(damage&&damage.wallId===run.id&&run.id==='outer-east'&&!horizontal){
-    const cy=py+hh*(damage.anchor==='lower'?.56:.3),scale=damage.severity||.5;
-    const patchH=Math.max(5*cam.z,Math.min(hh*.22,s*.34*scale));
+   for(const mark of (b.layers?.wallDamage||[])){
+    if(mark.wallId!==run.id)continue;
+    const markPosition=mark.along*(run.end-run.start);
+    if(markPosition<a+.12||markPosition>z-.12)continue;
+    const t=clamp((markPosition-a)/Math.max(.001,z-a),0,1),severity=mark.severity||.25;
+    const cx=horizontal?px+ww*t:px+ww*.5,cy=horizontal?py+hh*.5:py+hh*t;
+    const segmentLength=horizontal?ww:hh,scarLength=Math.min(segmentLength*.48,s*(.18+.32*severity));
+    const scarWidth=(horizontal?hh:ww)*.76;
+    const point=(along,across)=>horizontal?{x:cx+along,y:cy+across}:{x:cx+across,y:cy+along};
     ctx.save();ctx.beginPath();ctx.rect(px,py,ww,hh);ctx.clip();
-    // This scar is painted only on its owning wall's exact rendered footprint.
-    ctx.fillStyle='#393c34';ctx.beginPath();
-    ctx.moveTo(px+ww*.08,cy-patchH*.42);ctx.lineTo(px+ww*.82,cy-patchH*.5);
-    ctx.lineTo(px+ww*.94,cy-patchH*.08);ctx.lineTo(px+ww*.62,cy+patchH*.12);
-    ctx.lineTo(px+ww*.8,cy+patchH*.48);ctx.lineTo(px+ww*.12,cy+patchH*.38);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#b6a486';ctx.lineWidth=Math.max(.65,1.1*cam.z);
-    ctx.beginPath();ctx.moveTo(px+ww*.16,cy-patchH*.34);ctx.lineTo(px+ww*.1,cy-patchH*.05);ctx.lineTo(px+ww*.4,cy+patchH*.08);ctx.stroke();
-    ctx.strokeStyle='rgba(35,31,26,.95)';ctx.lineWidth=Math.max(.55,.8*cam.z);
-    ctx.beginPath();ctx.moveTo(px+ww*.72,cy-patchH*.24);ctx.lineTo(px+ww*.5,cy-patchH*.48);ctx.lineTo(px+ww*.44,cy-patchH*.55);ctx.stroke();
+    // Each weathered patch is clipped to its owning wall interval only.
+    ctx.fillStyle=severity>.58?'#393c34':'#514b3e';
+    const shape=[[-.5,-.24],[-.27,-.5],[.08,-.34],[.31,-.48],[.5,-.13],[.34,.18],[.48,.43],[.06,.34],[-.25,.5],[-.43,.17]];
+    ctx.beginPath();shape.forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#b6a486';ctx.lineWidth=Math.max(.55,1.05*cam.z);
+    ctx.beginPath();[[-.42,-.3],[-.25,-.05],[-.05,.08],[.12,.02]].forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
+    ctx.strokeStyle='rgba(35,31,26,.95)';ctx.lineWidth=Math.max(.5,.8*cam.z);
+    ctx.beginPath();[[.2,-.16],[.02,-.42],[-.03,-.55]].forEach(([u,v],i)=>{const p=point(u*scarLength,v*scarWidth);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.stroke();
+    if(severity>.38){ctx.fillStyle='rgba(190,174,143,.9)';for(const [u,v] of [[-.34,.43],[.38,-.4]]){const p=point(u*scarLength,v*scarWidth);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.45,.7*cam.z),0,TAU);ctx.fill()}}
     ctx.restore();
    }
   }
