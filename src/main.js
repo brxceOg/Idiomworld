@@ -485,7 +485,7 @@ function worldPath(from,to){
  const gx=Math.max(0,Math.min(world.size-1,Math.round(to.x))),gy=Math.max(0,Math.min(world.size-1,Math.round(to.y)));
  const key=(x,y)=>x+','+y,start=key(sx,sy),goal=key(gx,gy),queue=[[sx,sy]],came=new Map([[start,null]]);
  for(let i=0;i<queue.length;i++){const [x,y]=queue[i],k=key(x,y);if(k===goal)break;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;const from={x:x+.5,y:y+.5},to={x:nx+.5,y:ny+.5};if(!worldEdgeWalkable(from,to))continue;came.set(nk,k);queue.push([nx,ny])}
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;const from={x,y},to={x:nx,y:ny};if(!worldEdgeWalkable(from,to))continue;came.set(nk,k);queue.push([nx,ny])}
  }
  if(!came.has(goal))return[];
  const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x,y});k=came.get(k)}path.reverse();return path;
