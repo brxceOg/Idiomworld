@@ -39,36 +39,38 @@ function makePeople(r){const names=[];while(names.length<8){let n=pick(r,firstNa
 }
 function sixty(){return 60}
 function ensureBuildingLayers(b){
- const f=[],add=(id,name,x,y,w,h,kind)=>f.push({id,name,x,y,w,h,kind});
- if(b.type==='Farmhouse'){
-  const existing=b.layers?.fixtures;
-  if(!existing){
-   add('range','Enamel range',.57,.47,.38,.34,'stove');add('sink','Sink counter',1.44,.43,.42,.24,'sink');add('dining-table','Dining table',1.2,1,.55,.34,'table');add('pantry-shelf','Pantry shelving',3.24,.6,.28,.82,'shelf');add('provision-crate','Provision crate',3.04,1.14,.38,.28,'crate');add('sofa','Sofa',1.02,2.6,.82,.3,'sofa');add('coffee-table','Coffee table',1.1,3.4,.38,.24,'table');add('bed','Bed',2.88,2.72,.68,.92,'bed');add('bedside-chest','Bedside chest',3.52,2.34,.3,.34,'cabinet');
-  }
-  const gone=new Set(b.removedFixtures||[]),fixtures=existing||f.filter(v=>!gone.has(v.name));
-  const doorChance=(index)=>visualHash(b.seed||1,index,31)<.72;
-  const doorways=[
-   {id:'entry',x:2,y:3,orientation:'horizontal',exterior:true,hasDoor:true},
-   {id:'kitchen-hall',x:2,y:1.28,orientation:'vertical',exterior:false,hasDoor:doorChance(1)},
-   {id:'hall-living',x:1.55,y:2,orientation:'horizontal',exterior:false,hasDoor:doorChance(2)}
-  ];
-  b.layers={...(b.layers||{}),floor:{material:'wood'},walls:[{id:'north-partition',x:1.945,y:.12,w:.13,h:.78},{id:'south-partition',x:1.945,y:2.22,w:.13,h:.78},{id:'west-partition',x:.12,y:1.945,w:.95,h:.13},{id:'east-partition',x:2.82,y:1.945,w:.95,h:.13}],doorways,doors:doorways.filter(d=>d.hasDoor),fixtures};
-  return;
- }
+ const fixtures=[],add=(id,name,x,y,w,h,kind)=>fixtures.push({id,name,x,y,w,h,kind});
  const existing=b.layers?.fixtures;
  if(!existing){
-  const gone=new Set(b.removedContents||[]),items=b.contents||[];
-  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
+  if(b.type==='Farmhouse'){
+   add('range','Enamel range',.57,.47,.38,.34,'stove');add('sink','Sink counter',1.44,.43,.42,.24,'sink');add('dining-table','Dining table',1.2,1,.55,.34,'table');add('pantry-shelf','Pantry shelving',3.24,.6,.28,.82,'shelf');add('provision-crate','Provision crate',3.04,1.14,.38,.28,'crate');add('sofa','Sofa',1.02,2.6,.82,.3,'sofa');add('coffee-table','Coffee table',1.1,3.4,.38,.24,'table');add('bed','Bed',2.88,2.72,.68,.92,'bed');add('bedside-chest','Bedside chest',3.52,2.34,.3,.34,'cabinet');
+  }else{
+   const gone=new Set(b.removedContents||[]),items=b.contents||[];
+   for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
+  }
  }
- const roomCount=b.layout?.length||b.rooms?.length||1,cols=Math.min(b.w,Math.ceil(Math.sqrt(roomCount*b.w/Math.max(1,b.h)))),rows=Math.ceil(roomCount/cols);
- const doorChance=(index)=>(((Math.imul(((b.seed||1)+index*7919)>>>0,1664525)+1013904223)>>>0)%100)<72;
- const doorways=[{id:'entry',x:Math.floor(b.w/2),y:b.h-1,orientation:'horizontal',exterior:true,hasDoor:true}];
- let doorwayIndex=0;
- for(let k=1;k<cols;k++){const gx=Math.round(k*b.w/cols);doorways.push({id:'partition-v-'+k,x:gx-.5,y:Math.floor(b.h/2),orientation:'vertical',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
- for(let k=1;k<rows;k++){const gy=Math.round(k*b.h/rows);doorways.push({id:'partition-h-'+k,x:Math.floor(b.w/2),y:gy-.5,orientation:'horizontal',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
- const doors=doorways.filter(d=>d.hasDoor);
- if(!doors.some(d=>d.id==='entry'))doors.unshift(doorways[0]);
- b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:b.layers?.walls||[],doorways,doors,fixtures:existing||f};
+ const gone=new Set(b.removedFixtures||[]),kept=existing||fixtures.filter(v=>!gone.has(v.name));
+ const walls=[],doorways=[];
+ const wall=(id,axis,at,start,end)=>walls.push({id,axis,at,start,end});
+ const door=(id,wallId,axis,x,y,exterior=false)=>doorways.push({id,wallId,axis,x,y,orientation:axis,exterior,hasDoor:true});
+ wall('outer-north','horizontal',0,0,b.w);wall('outer-south','horizontal',b.h,0,b.w);
+ wall('outer-west','vertical',0,0,b.h);wall('outer-east','vertical',b.w,0,b.h);
+ door('entry','outer-south','horizontal',b.w/2,b.h,true);
+ if(b.type==='Farmhouse'){
+  wall('partition-v-upper','vertical',2,0,2);door('upper-west-east','partition-v-upper','vertical',2,1);
+  wall('partition-v-lower','vertical',2,2,4);door('lower-west-east','partition-v-lower','vertical',2,3);
+  wall('partition-h-left','horizontal',2,0,2);door('west-north-south','partition-h-left','horizontal',1,2);
+  wall('partition-h-right','horizontal',2,2,4);door('east-north-south','partition-h-right','horizontal',3,2);
+ }else{
+  const roomCount=b.layout?.length||b.rooms?.length||1;
+  const cols=Math.max(1,Math.min(b.w,Math.ceil(Math.sqrt(roomCount))));
+  const rows=Math.max(1,Math.min(b.h,Math.ceil(roomCount/cols)));
+  const xb=Array.from({length:cols+1},(_,i)=>Math.round(i*b.w/cols));
+  const yb=Array.from({length:rows+1},(_,i)=>Math.round(i*b.h/rows));
+  for(let c=1;c<cols;c++)for(let r=0;r<rows;r++){const id='partition-v-'+c+'-'+r,at=xb[c],mid=(yb[r]+yb[r+1])/2;wall(id,'vertical',at,yb[r],yb[r+1]);door(id+'-door',id,'vertical',at,mid)}
+  for(let r=1;r<rows;r++)for(let c=0;c<cols;c++){const id='partition-h-'+r+'-'+c,at=yb[r],mid=(xb[c]+xb[c+1])/2;wall(id,'horizontal',at,xb[c],xb[c+1]);door(id+'-door',id,'horizontal',mid,at)}
+ }
+ b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls,doorways,doors:doorways.map(d=>({...d})),fixtures:kept};
 }
 function drawBuildingFixtures(b,left,top,s){
  if(b.type==='Farmhouse'){ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82)}
@@ -236,57 +238,37 @@ function drawBuilding(b){
   }
  }
  ctx.restore();
- // Interior architecture is authored per building type; rooms are not a generic grid.
- if(b.type==='Farmhouse'){
-  // Two real partition walls form kitchen, pantry, living room and bedroom.
-  // Door openings are deliberately offset so the plan reads as a connected home.
-  const wallH=(x,y,wid,hei)=>{
-   ctx.fillStyle='rgba(24,28,23,.34)';ctx.fillRect(x+1*cam.z,y+hei*.72,wid,hei*.32);
-   ctx.fillStyle='#55574b';ctx.fillRect(x,y,wid,hei*.78);
-   ctx.fillStyle='#a49a7e';ctx.fillRect(x,y,wid,Math.max(1.2*cam.z,hei*.18));
-   ctx.fillStyle='rgba(224,211,178,.24)';ctx.fillRect(x+2*cam.z,y+hei*.18,Math.max(0,wid-4*cam.z),Math.max(.6,.7*cam.z));
-  };
-  const vX=left+2*s-s*.055,hY=top+2*s-s*.055,th=s*.13;
-  wallH(vX,top+s*.12,th,s*.78);
-  wallH(vX,top+2*s+s*.22,th,s*.78);
-  wallH(left+s*.12,hY,s*.95,th);
-  wallH(left+2*s+s*.82,hY,s*.95,th);
-  // Door thresholds and dark openings make circulation legible.
-  ctx.fillStyle='#554b3b';ctx.fillRect(vX-s*.035,top+s*1.04,th+s*.07,s*.76);
-  ctx.fillRect(left+s*1.13,hY-s*.035,s*.7,th+s*.07);
-  ctx.fillStyle='rgba(205,174,123,.45)';ctx.fillRect(vX-s*.02,top+s*1.08,th+s*.04,s*.035);
-  ctx.fillRect(left+s*1.16,hY-s*.02,s*.035,th+s*.04);
- }else if(roomCount>1){
-  for(let k=1;k<cols;k++){const gx=x0+Math.round(k*w/cols);for(let y=0;y<h;y++){if(y===Math.floor(h/2))continue;const p=iso(gx-.5,y0+y);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s*.12)}}
-  for(let k=1;k<rows;k++){const gy=y0+Math.round(k*h/rows);for(let x=0;x<w;x++){if(x===Math.floor(w/2))continue;const p=iso(x0+x,gy-.5);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.15);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.12)}}
+ // Draw each wall run as a continuous structure, split only where a real doorway exists.
+ const wallRuns=b.layers?.walls||[];
+ for(const run of wallRuns){
+  const openings=(b.layers?.doorways||[]).filter(d=>d.wallId===run.id);
+  const horizontal=run.axis==='horizontal',fixed=horizontal?top+run.at*s:left+run.at*s;
+  const intervals=[];let cursor=run.start;
+  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.39})).sort((a,b)=>a.center-b.center);
+  for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
+  if(cursor<run.end)intervals.push([cursor,run.end]);
+  for(const [a,z] of intervals){
+   const px=horizontal?left+a*s:fixed-s*.08,py=horizontal?fixed-s*.08:top+a*s,ww=horizontal?(z-a)*s:s*.16,hh=horizontal?s*.16:(z-a)*s;
+   ctx.fillStyle='rgba(24,28,23,.32)';ctx.fillRect(px+1*cam.z,py+s*.055,ww,hh);
+   ctx.fillStyle='#55574b';ctx.fillRect(px,py,ww,hh);
+   ctx.fillStyle='#a49a7e';if(horizontal)ctx.fillRect(px,py,ww,Math.max(1.4*cam.z,s*.035));else ctx.fillRect(px,py,Math.max(1.4*cam.z,s*.035),hh);
+   ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
+  }
  }
- // Solid perimeter walls, with a clear entrance and weathered wall caps.
- for(let x=0;x<w;x++)for(const y of [0,h-1]){
-  if(y===h-1&&x===Math.floor(w/2))continue;
-  const p=iso(x0+x,y0+y),py=y===0?p.y-s/2:p.y+s/2-s*.2;
-  ctx.fillStyle='rgba(24,29,24,.25)';ctx.fillRect(p.x-s/2+1,py+2,s,s*.22);
-  ctx.fillStyle=wallLight;ctx.fillRect(p.x-s/2,py,s,s*.19);
-  ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,py+s*.12,s,s*.15);
-  ctx.strokeStyle='rgba(215,202,166,.22)';ctx.beginPath();ctx.moveTo(p.x-s*.42,py+s*.04);ctx.lineTo(p.x+s*.4,py+s*.04);ctx.stroke();
- }
- for(let y=1;y<h-1;y++)for(const x of [0,w-1]){
-  const p=iso(x0+x,y0+y),px=x===0?p.x-s/2:p.x+s/2-s*.2;
-  ctx.fillStyle='rgba(24,29,24,.25)';ctx.fillRect(px+2,p.y-s/2+1,s*.22,s);
-  ctx.fillStyle=wallLight;ctx.fillRect(px,p.y-s/2,s*.19,s);
-  ctx.fillStyle=wall;ctx.fillRect(px+s*.12,p.y-s/2,s*.15,s);
- }
- // Door leaves are rendered from the same generated doorway data used by inspection.
  for(const d of b.layers?.doors||[]){
-  const dx=left+d.x*s,dy=top+d.y*s;
-  ctx.fillStyle='rgba(32,27,21,.62)';
-  if(d.orientation==='vertical')ctx.fillRect(dx-s*.105,dy-s*.36,s*.21,s*.72);
-  else ctx.fillRect(dx-s*.36,dy-s*.105,s*.72,s*.21);
-  ctx.fillStyle=d.exterior?'#a98a60':'#896b4c';
-  if(d.orientation==='vertical')ctx.fillRect(dx-s*.075,dy-s*.31,s*.15,s*.62);
-  else ctx.fillRect(dx-s*.31,dy-s*.075,s*.62,s*.15);
-  ctx.strokeStyle='rgba(225,201,157,.8)';ctx.lineWidth=Math.max(.7,cam.z);
-  ctx.strokeRect(d.orientation==='vertical'?dx-s*.075:dx-s*.31,d.orientation==='vertical'?dy-s*.31:dy-s*.075,d.orientation==='vertical'?s*.15:s*.62,d.orientation==='vertical'?s*.62:s*.15);
-  ctx.fillStyle='#d2b27d';ctx.beginPath();ctx.arc(d.orientation==='vertical'?dx+s*.035:dx+s*.22,d.orientation==='vertical'?dy+s*.2:dy+s*.035,Math.max(.8,s*.025),0,TAU);ctx.fill();
+  const dx=left+d.x*s,dy=top+d.y*s,half=s*.39;
+  ctx.fillStyle='#332f27';
+  if(d.orientation==='horizontal'){
+   ctx.fillRect(dx-half-s*.025,dy-s*.105,s*.05,s*.21);ctx.fillRect(dx+half-s*.025,dy-s*.105,s*.05,s*.21);
+   ctx.fillStyle=d.exterior?'#b18d5e':'#96734f';ctx.fillRect(dx-half,dy-s*.055,s*.78,s*.11);
+   ctx.strokeStyle='rgba(231,207,165,.78)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(dx-half,dy-s*.055,s*.78,s*.11);
+   ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(dx+half-s*.13,dy,Math.max(.8,s*.025),0,TAU);ctx.fill();
+  }else{
+   ctx.fillRect(dx-s*.105,dy-half-s*.025,s*.21,s*.05);ctx.fillRect(dx-s*.105,dy+half-s*.025,s*.21,s*.05);
+   ctx.fillStyle=d.exterior?'#b18d5e':'#96734f';ctx.fillRect(dx-s*.055,dy-half,s*.11,s*.78);
+   ctx.strokeStyle='rgba(231,207,165,.78)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(dx-s*.055,dy-half,s*.11,s*.78);
+   ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(dx,dy+half-s*.13,Math.max(.8,s*.025),0,TAU);ctx.fill();
+  }
  }
  drawBuildingFixtures(b,left,top,s);
  // Localized structural wear, not a blanket damage filter.
@@ -355,29 +337,19 @@ const ROAM_STEP=.25;
 function survivorWalkable(b,x,y){
  const lx=x-b.x,ly=y-b.y;
  if(lx<.28||ly<.28||lx>b.w-.28||ly>b.h-.28)return false;
+ for(const wall of b.layers?.walls||[]){
+  const horizontal=wall.axis==='horizontal',distance=horizontal?Math.abs(ly-wall.at):Math.abs(lx-wall.at);
+  if(distance>=.10)continue;
+  const along=horizontal?lx:ly;if(along<wall.start||along>wall.end)continue;
+  const opening=(b.layers?.doorways||[]).some(d=>d.wallId===wall.id&&Math.abs(along-(horizontal?d.x:d.y))<=.43);
+  if(!opening)return false;
+ }
  if(b.type==='Farmhouse'){
-  // Solid partition segments; the deliberate door openings remain traversable.
-  if(Math.abs(lx-2)<.115&&(ly<.91||ly>2.22&&ly<3.72))return false;
-  if(Math.abs(ly-2)<.115&&(lx<1.07||lx>2.82))return false;
-  const blocked=[
-   [.38,.30,.76,.64],[1.23,.31,1.65,.55],[.925,.83,1.475,1.17],
-   [3.10,.19,3.38,1.01],[2.85,1.00,3.23,1.28],
-   [.61,2.45,1.43,2.75],[.91,3.28,1.29,3.52],
-   [2.54,2.26,3.22,3.18],[3.37,2.17,3.67,2.51]
-  ];
+  const blocked=[[.38,.30,.76,.64],[1.23,.31,1.65,.55],[.925,.83,1.475,1.17],[3.10,.19,3.38,1.01],[2.85,1.00,3.23,1.28],[.61,2.45,1.43,2.75],[.91,3.28,1.29,3.52],[2.54,2.26,3.22,3.18],[3.37,2.17,3.67,2.51]];
   if(blocked.some(([x1,y1,x2,y2])=>lx>x1&&lx<x2&&ly>y1&&ly<y2))return false;
  }else{
-  // Generated partition walls block movement except at their authored doorway gaps.
-  const roomCount=b.layout?.length||b.rooms?.length||1,cols=Math.min(b.w,Math.ceil(Math.sqrt(roomCount*b.w/Math.max(1,b.h)))),rows=Math.ceil(roomCount/cols);
-  for(let k=1;k<cols;k++){const wallX=Math.round(k*b.w/cols)-.5;if(Math.abs(lx-wallX)<.09&&Math.abs(ly-Math.floor(b.h/2))>.36)return false}
-  for(let k=1;k<rows;k++){const wallY=Math.round(k*b.h/rows)-.5;if(Math.abs(ly-wallY)<.09&&Math.abs(lx-Math.floor(b.w/2))>.36)return false}
-  // Keep a modest clearance around the center of generated furniture footprints.
   const items=b.contents||[];
-  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
-   if((b.removedContents||[]).includes(i))continue;
-   const fx=i%b.w,fy=Math.floor(i/b.w);
-   if(Math.abs(lx-fx)<.34&&Math.abs(ly-fy)<.34)return false;
-  }
+  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if((b.removedContents||[]).includes(i))continue;const fx=i%b.w,fy=Math.floor(i/b.w);if(Math.abs(lx-fx)<.34&&Math.abs(ly-fy)<.34)return false}
  }
  return true;
 }
