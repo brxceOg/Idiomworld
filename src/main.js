@@ -46,7 +46,7 @@ function ensureBuildingLayers(b){
    add('range','Enamel range',.57,.47,.38,.34,'stove');add('sink','Sink counter',1.44,.43,.42,.24,'sink');add('dining-table','Dining table',1.2,1,.55,.34,'table');add('pantry-shelf','Pantry shelving',3.24,.6,.28,.82,'shelf');add('provision-crate','Provision crate',3.04,1.14,.38,.28,'crate');add('sofa','Sofa',1.02,2.6,.82,.3,'sofa');add('coffee-table','Coffee table',1.1,3.4,.38,.24,'table');add('bed','Bed',2.88,2.72,.68,.92,'bed');add('bedside-chest','Bedside chest',3.52,2.34,.3,.34,'cabinet');
   }
   const gone=new Set(b.removedFixtures||[]),fixtures=existing||f.filter(v=>!gone.has(v.name));
-  const doorChance=(index)=>(((Math.imul(((b.seed||1)+index*7919)>>>0,1664525)+1013904223)>>>0)%100)<72;
+  const doorChance=(index)=>visualHash(b.seed||1,index,31)<.72;
   const doorways=[
    {id:'entry',x:2,y:3,orientation:'horizontal',exterior:true,hasDoor:true},
    {id:'kitchen-hall',x:2,y:1.28,orientation:'vertical',exterior:false,hasDoor:doorChance(1)},
