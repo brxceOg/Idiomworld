@@ -98,3 +98,5 @@ Planning mode uses touch/mouse drag selection to define custom rectangular room 
 - Beds are physical fixtures. A bed supports up to three residents through three staggered eight-hour sleep shifts; a resident without an assigned bed accumulates unmet sleep need.
 - Residents travel through the existing collision- and door-aware movement system to reach an assigned bed, sleep there, and resume their activities after their shift.
 - The Needs dashboard is a separate colony-wide interface showing residents, bed capacity, sleep pressure, assignments, and shortages. Other necessities are added as their physical facility systems are implemented.
+
+- When bed capacity is below the resident count, access rotates between residents each in-game day so limited sleeping opportunities are shared as fairly as possible; the dashboard continues to show the current shortfall.
