@@ -49,22 +49,26 @@ function ensureBuildingLayers(b){
   const doorChance=(index)=>(((Math.imul(((b.seed||1)+index*7919)>>>0,1664525)+1013904223)>>>0)%100)<72;
   const doorways=[
    {id:'entry',x:2,y:3,orientation:'horizontal',exterior:true,hasDoor:true},
-   {id:'kitchen-hall',x:2,y:1.56,orientation:'vertical',exterior:false,hasDoor:doorChance(1)},
-   {id:'hall-living',x:1.945,y:2,orientation:'horizontal',exterior:false,hasDoor:doorChance(2)}
+   {id:'kitchen-hall',x:2,y:1.28,orientation:'vertical',exterior:false,hasDoor:doorChance(1)},
+   {id:'hall-living',x:1.55,y:2,orientation:'horizontal',exterior:false,hasDoor:doorChance(2)}
   ];
   b.layers={...(b.layers||{}),floor:{material:'wood'},walls:[{id:'north-partition',x:1.945,y:.12,w:.13,h:.78},{id:'south-partition',x:1.945,y:2.22,w:.13,h:.78},{id:'west-partition',x:.12,y:1.945,w:.95,h:.13},{id:'east-partition',x:2.82,y:1.945,w:.95,h:.13}],doorways,doors:doorways.filter(d=>d.hasDoor),fixtures};
   return;
  }
- if(b.layers?.fixtures){
-  b.layers.walls=b.layers.walls||[];
-  b.layers.doors=b.layers.doors||[];
-  const entry=b.layers.doors.find(d=>d.id==='entry');
-  if(entry){entry.x=Math.floor(b.w/2);entry.y=b.h-1;entry.orientation='horizontal';entry.exterior=true}
-  return;
+ const existing=b.layers?.fixtures;
+ if(!existing){
+  const gone=new Set(b.removedContents||[]),items=b.contents||[];
+  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
  }
- const gone=new Set(b.removedContents||[]),items=b.contents||[];
- for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if(gone.has(i))continue;const name=items[i],kind=/bed/i.test(name)?'bed':/shelf/i.test(name)?'shelf':/bench/i.test(name)?'bench':/crate|trolley/i.test(name)?'crate':/bath|fixture/i.test(name)?'bath':/kitchen|range/i.test(name)?'stove':/cabinet|tool/i.test(name)?'cabinet':'table';add('contents-'+i,name,i%b.w,Math.floor(i/b.w),kind==='bed'?.72:.62,kind==='bed'?.78:.55,kind)}
- b.layers={floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:[],doors:[{id:'entry',x:Math.floor(b.w/2),y:b.h-1,orientation:'horizontal',exterior:true}],fixtures:f};
+ const roomCount=b.layout?.length||b.rooms?.length||1,cols=Math.min(b.w,Math.ceil(Math.sqrt(roomCount*b.w/Math.max(1,b.h)))),rows=Math.ceil(roomCount/cols);
+ const doorChance=(index)=>(((Math.imul(((b.seed||1)+index*7919)>>>0,1664525)+1013904223)>>>0)%100)<72;
+ const doorways=[{id:'entry',x:Math.floor(b.w/2),y:b.h-1,orientation:'horizontal',exterior:true,hasDoor:true}];
+ let doorwayIndex=0;
+ for(let k=1;k<cols;k++){const gx=Math.round(k*b.w/cols);if(k===1)doorways.push({id:'partition-v-'+k,x:gx-.5,y:Math.floor(b.h/2),orientation:'vertical',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
+ for(let k=1;k<rows;k++){const gy=Math.round(k*b.h/rows);if(k===1)doorways.push({id:'partition-h-'+k,x:Math.floor(b.w/2),y:gy-.5,orientation:'horizontal',exterior:false,hasDoor:doorChance(++doorwayIndex)})}
+ const doors=doorways.filter(d=>d.hasDoor);
+ if(!doors.some(d=>d.id==='entry'))doors.unshift(doorways[0]);
+ b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls:b.layers?.walls||[],doorways,doors,fixtures:existing||f};
 }
 function drawBuildingFixtures(b,left,top,s){
  if(b.type==='Farmhouse'){ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82)}
