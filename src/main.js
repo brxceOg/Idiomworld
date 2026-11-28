@@ -144,11 +144,14 @@ function drawCompletedRooms(){
   ctx.strokeStyle='rgba(222,208,177,.72)';ctx.lineWidth=Math.max(.8,1.1*cam.z);ctx.strokeRect(left+z*.07,top+z*.07,w-z*.14,h-z*.14);
  }
 }
-function drawPlacedAssets(){
+function drawPlacedAssets(structuralLayer=false){
  const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
- for(const a of assets){const p=iso(a.x,a.y),s=26*cam.z;
+ for(const a of assets){
+  const isStructural=a.category==="Walls"||a.category==="Doors";
+  if(isStructural!==structuralLayer)continue;
+  const p=iso(a.x,a.y),s=26*cam.z;
   if(a.category==="Floors"){ctx.fillStyle=a.kind==="Wood floor"?"rgba(177,143,99,.42)":"rgba(116,126,119,.42)";ctx.fillRect(p.x-s*.49,p.y-s*.49,s*.98,s*.98);}
-  else if(a.category==="Walls"||a.category==="Doors"){ctx.fillStyle=a.category==="Doors"?"#76563d":"#625e50";ctx.fillRect(p.x-s*.46,p.y-s*.12,s*.92,s*.24);ctx.fillStyle="#b49b73";ctx.fillRect(p.x-s*.43,p.y-s*.12,s*.86,s*.045);}
+  else if(isStructural){ctx.fillStyle=a.category==="Doors"?"#76563d":"#625e50";ctx.fillRect(p.x-s*.46,p.y-s*.12,s*.92,s*.24);ctx.fillStyle="#b49b73";ctx.fillRect(p.x-s*.43,p.y-s*.12,s*.86,s*.045);}
   else {const colors={"Bed":"#80634f","Table":"#92734f","Chair":"#766044","Storage crate":"#9a784d","Workbench":"#6e634e","Stove":"#59625b","Lamp":"#d0ad69","Plant":"#657b50"};ctx.fillStyle="rgba(18,22,17,.3)";ctx.beginPath();ctx.ellipse(p.x+1*cam.z,p.y+5*cam.z,s*.34,s*.15,0,0,TAU);ctx.fill();ctx.fillStyle=colors[a.kind]||"#806c51";ctx.fillRect(p.x-s*.32,p.y-s*.3,s*.64,s*.52);ctx.strokeStyle="rgba(230,207,164,.65)";ctx.strokeRect(p.x-s*.32,p.y-s*.3,s*.64,s*.52);if(a.kind==="Plant"){ctx.strokeStyle="#b1c18b";ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-s*.12,p.y-s*.45);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+s*.17,p.y-s*.38);ctx.stroke();}}
  }
 }
@@ -301,9 +304,13 @@ function draw(){
  for(const row of world.tiles)for(const t of row)drawTile(t);drawWater();drawCompletedRooms();
  const objects=[...world.trees.map(o=>({y:o.y+.4,kind:'tree',o})),...world.rocks.map(o=>({y:o.y+.3,kind:'rock',o})),...world.buildings.map(o=>({y:o.y+o.h,kind:'building',o}))].sort((a,b)=>a.y-b.y);
  for(const item of objects){if(item.kind==='tree')drawTree(item.o);else if(item.kind==='rock')drawRock(item.o);else drawBuilding(item.o)}
- // Draw people after building floors so residents remain visible inside roof-hidden structures.
+ // Floors, furniture, utilities, and other non-structural placed objects sit beneath
+ // survivors so characters remain fully visible while walking across or beside them.
+ drawPlacedAssets(false);
  for(const person of [...world.people].sort((a,b)=>a.y-b.y))drawPerson(person);
- drawPlacedAssets();drawFixtureSelection();drawBlueprints();
+ // Walls and doors intentionally remain above survivors to preserve solid boundaries.
+ drawPlacedAssets(true);
+ drawFixtureSelection();drawBlueprints();
  if(planMode&&planDrag){const x=Math.min(planDrag.start.x,planDrag.end.x),y=Math.min(planDrag.start.y,planDrag.end.y),fake={x,y,w:Math.abs(planDrag.end.x-planDrag.start.x)+1,h:Math.abs(planDrag.end.y-planDrag.start.y)+1},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.22)','#c4e5ee',1.8)}
  ctx.fillStyle='rgba(235,224,193,.65)';ctx.font='10px DM Mono';ctx.textAlign='right';ctx.fillText('N ↑',view.w-22,view.h*.46+20);
 }
