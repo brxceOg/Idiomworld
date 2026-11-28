@@ -137,7 +137,13 @@ Full autonomous work AI is not required for this sequence.
 - **Threats:** accidents, scarcity, environmental crises, hostile encounters, and social conflict leave lasting consequences.
 - **Lore:** abandoned places, artifacts, journals, and environmental clues reveal coherent regional history.
 
-## 8. Controls and interface
+## 8. Colony map and construction gate
+
+The colony map uses a top-down, orthographic, tile-aligned presentation. Buildings occupy real cells. Interior floors, walls, doors, furniture, and survivors use the same world coordinates. The selected or active building is shown with its roof hidden so the player can see into it without turning the building into a transparent overlay or separate room diagram. Other structures remain part of the same map and can be inspected individually.
+
+Before a headquarters is selected, the player is in scouting mode: explore terrain, inspect buildings, and choose a headquarters. Construction and blueprint placement are disabled. Once the survivors take possession, construction tools become available to plan additions, repairs, and new structures on the same grid, including expansions attached to existing buildings.
+
+## 9. Controls and interface
 
 - One-finger drag pans the camera.
 - Pinch zoom changes camera scale.
@@ -147,7 +153,7 @@ Full autonomous work AI is not required for this sequence.
 - Core navigation should not depend on browser page scrolling.
 - Desktop mouse and keyboard support may be added without compromising touch.
 
-## 9. First playable acceptance criteria
+## 10. First playable acceptance criteria
 
 A player can:
 1. Generate a world and receive its seed.
