@@ -18,7 +18,7 @@ Post-apocalyptic does not mean uniformly grey. Biomes need distinct palettes, ve
 
 ## Top-down presentation
 
-Use one documented square-tile logical grid and orthographic projection. Collision, placement, and pathfinding use world-grid coordinates; screen projection is a rendering concern. Depth sorting must allow characters and props to pass correctly in front of and behind structures. Building footprints, entrances, and walkable interiors must agree with their logical data.
+Use one documented square-tile logical grid and orthographic projection. Collision, placement, and pathfinding use world-grid coordinates; screen projection is a rendering concern. Render placed floors, furniture, utilities, and other non-structural objects beneath survivors so characters remain fully visible while walking over them. Render placed walls and doors above survivors to preserve solid structural boundaries. Depth sorting must remain consistent with building footprints, entrances, and walkable interiors.
 
 Zoom should not distort proportions. Simplify detail at distant zoom levels while preserving recognizable silhouettes.
 
