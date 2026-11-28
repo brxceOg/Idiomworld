@@ -55,7 +55,8 @@ function ensureBuildingLayers(b){
  const door=(id,wallId,axis,x,y,exterior=false)=>doorways.push({id,wallId,axis,x,y,orientation:axis,exterior,hasDoor:true});
  wall('outer-north','horizontal',0,0,b.w);wall('outer-south','horizontal',b.h,0,b.w);
  wall('outer-west','vertical',0,0,b.h);wall('outer-east','vertical',b.w,0,b.h);
- door('entry','outer-south','horizontal',b.w/2,b.h,true);
+ // Keep the south entrance left of the central partition junction, with a clear corner margin.
+  door('entry','outer-south','horizontal',Math.min(1,b.w*.28),b.h,true);
  if(b.type==='Farmhouse'){
   wall('partition-v-upper','vertical',2,0,2);door('upper-west-east','partition-v-upper','vertical',2,1);
   wall('partition-v-lower','vertical',2,2,4);door('lower-west-east','partition-v-lower','vertical',2,3);
