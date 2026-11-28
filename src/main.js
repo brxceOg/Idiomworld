@@ -153,8 +153,27 @@ function drawBuilding(b){
   }
  }
  ctx.restore();
- // Room partitions receive a top highlight and a dark base edge for depth.
- if(roomCount>1){
+ // Interior architecture is authored per building type; rooms are not a generic grid.
+ if(b.type==='Farmhouse'){
+  // Two real partition walls form kitchen, pantry, living room and bedroom.
+  // Door openings are deliberately offset so the plan reads as a connected home.
+  const wallH=(x,y,wid,hei)=>{
+   ctx.fillStyle='rgba(24,28,23,.34)';ctx.fillRect(x+1*cam.z,y+hei*.72,wid,hei*.32);
+   ctx.fillStyle='#55574b';ctx.fillRect(x,y,wid,hei*.78);
+   ctx.fillStyle='#a49a7e';ctx.fillRect(x,y,wid,Math.max(1.2*cam.z,hei*.18));
+   ctx.fillStyle='rgba(224,211,178,.24)';ctx.fillRect(x+2*cam.z,y+hei*.18,Math.max(0,wid-4*cam.z),Math.max(.6,.7*cam.z));
+  };
+  const vX=left+2*s-s*.055,hY=top+2*s-s*.055,th=s*.13;
+  wallH(vX,top+s*.12,th,s*.78);
+  wallH(vX,top+2*s+s*.22,th,s*.78);
+  wallH(left+s*.12,hY,s*.95,th);
+  wallH(left+2*s+s*.82,hY,s*.95,th);
+  // Door thresholds and dark openings make circulation legible.
+  ctx.fillStyle='#554b3b';ctx.fillRect(vX-s*.035,top+s*1.04,th+s*.07,s*.76);
+  ctx.fillRect(left+s*1.13,hY-s*.035,s*.7,th+s*.07);
+  ctx.fillStyle='rgba(205,174,123,.45)';ctx.fillRect(vX-s*.02,top+s*1.08,th+s*.04,s*.035);
+  ctx.fillRect(left+s*1.16,hY-s*.02,s*.035,th+s*.04);
+ }else if(roomCount>1){
   for(let k=1;k<cols;k++){const gx=x0+Math.round(k*w/cols);for(let y=0;y<h;y++){if(y===Math.floor(h/2)&&k===1)continue;const p=iso(gx-.5,y0+y);ctx.fillStyle=wall;ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s*.075,p.y-s/2,s*.15,s*.12)}}
   for(let k=1;k<rows;k++){const gy=y0+Math.round(k*h/rows);for(let x=0;x<w;x++){if(x===Math.floor(w/2)&&k===1)continue;const p=iso(x0+x,gy-.5);ctx.fillStyle=wall;ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.15);ctx.fillStyle='#99917a';ctx.fillRect(p.x-s/2,p.y-s*.075,s,s*.12)}}
  }
@@ -176,28 +195,80 @@ function drawBuilding(b){
  // Distinct threshold, door leaf and worn step.
  const door=iso(x0+Math.floor(w/2),y0+h-1);ctx.fillStyle='#a98a60';ctx.fillRect(door.x-s*.36,door.y-s*.15,s*.72,s*.3);
  ctx.fillStyle='#594d3b';ctx.fillRect(door.x-s*.22,door.y-s*.1,s*.43,s*.19);ctx.fillStyle='#d2b27d';ctx.fillRect(door.x+s*.13,door.y-s*.02,s*.035,s*.035);
- // Furniture gets a recognizable footprint and material-specific details.
- const items=b.contents||[];
- for(let i=0;i<Math.min(items.length,w*h-1);i++){
-  const fx=x0+(i%w),fy=y0+Math.floor(i/w),p=iso(fx,fy),kind=items[i].toLowerCase();
-  const bed=kind.includes('bed'),shelf=kind.includes('shelf'),kitchen=kind.includes('kitchen')||kind.includes('range'),bench=kind.includes('bench'),crate=kind.includes('crate'),bath=kind.includes('bathroom')||kind.includes('fixture'),cabinet=kind.includes('cabinet')||kind.includes('tool');
-  const fw=s*(bed?.72:shelf?.76:.62),fh=s*(bed?.78:.55),left=p.x-fw/2,top=p.y-fh/2;
-  ctx.fillStyle='rgba(24,27,22,.3)';ctx.beginPath();ctx.ellipse(p.x+2*cam.z,p.y+fh*.34,fw*.55,fh*.22,0,0,TAU);ctx.fill();
-  ctx.fillStyle=bed?'#775b49':shelf?'#584d3e':kitchen?'#555b53':bench?'#80694e':crate?'#8a704c':bath?'#777f78':cabinet?'#6b604c':'#74634e';
-  ctx.fillRect(left,top,fw,fh);
-  ctx.strokeStyle=bed?'#b99b7a':'#c0a77e';ctx.lineWidth=Math.max(.7,.9*cam.z);ctx.strokeRect(left,top,fw,fh);
-  if(bed){
-   ctx.fillStyle='#d1c3a5';ctx.fillRect(left+fw*.12,top+fh*.1,fw*.76,fh*.28);
-   ctx.fillStyle='#a98c70';ctx.fillRect(left+fw*.1,top+fh*.45,fw*.8,fh*.08);
-  }else if(shelf){
-   for(let q=1;q<=2;q++){ctx.strokeStyle='#b39a71';ctx.beginPath();ctx.moveTo(left+2*cam.z,top+fh*q/3);ctx.lineTo(left+fw-2*cam.z,top+fh*q/3);ctx.stroke()}
-   ctx.fillStyle='#c0a174';ctx.fillRect(left+fw*.12,top+fh*.12,fw*.16,fh*.12);ctx.fillRect(left+fw*.56,top+fh*.48,fw*.2,fh*.12);
-  }else if(kitchen){
-   ctx.fillStyle='#272e2a';ctx.beginPath();ctx.arc(left+fw*.3,top+fh*.45,fw*.12,0,TAU);ctx.arc(left+fw*.7,top+fh*.45,fw*.12,0,TAU);ctx.fill();
-  }else if(bench||crate||cabinet){
-   ctx.strokeStyle='rgba(226,199,151,.45)';ctx.beginPath();ctx.moveTo(left+fw*.5,top);ctx.lineTo(left+fw*.5,top+fh);ctx.stroke();
-  }else if(bath){
-   ctx.fillStyle='#b7c1b5';ctx.beginPath();ctx.ellipse(p.x,p.y,fw*.25,fh*.28,0,0,TAU);ctx.fill();ctx.strokeStyle='#667a78';ctx.stroke();
+ // Farmhouse fixtures are placed by room and drawn as recognizable household objects.
+ if(b.type==='Farmhouse'){
+  const shadow=(x,y,rx,ry)=>{ctx.fillStyle='rgba(24,27,22,.27)';ctx.beginPath();ctx.ellipse(x+2*cam.z,y+ry*.55,rx,ry*.42,0,0,TAU);ctx.fill()};
+  const cabinet=(x,y,ww,hh,color='#765d43')=>{
+   shadow(x,y,ww*.56,hh*.45);ctx.fillStyle=color;ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
+   ctx.fillStyle='rgba(225,199,154,.32)';ctx.fillRect(x-ww/2,y-hh/2,ww,Math.max(1,hh*.12));
+   ctx.strokeStyle='#3f4037';ctx.lineWidth=Math.max(.65,.8*cam.z);ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
+   ctx.strokeStyle='#c4a477';ctx.beginPath();ctx.moveTo(x,y-hh*.35);ctx.lineTo(x,y+hh*.35);ctx.stroke();
+   ctx.fillStyle='#d5b887';ctx.beginPath();ctx.arc(x-ww*.12,y,Math.max(.7,1.1*cam.z),0,TAU);ctx.arc(x+ww*.12,y,Math.max(.7,1.1*cam.z),0,TAU);ctx.fill();
+  };
+  const table=(x,y,ww,hh)=>{
+   shadow(x,y,ww*.62,hh*.55);ctx.fillStyle='#6c5139';ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
+   ctx.fillStyle='#a8875d';ctx.fillRect(x-ww/2+1*cam.z,y-hh/2+1*cam.z,ww-2*cam.z,hh-2*cam.z);
+   ctx.strokeStyle='#493d30';ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
+  };
+  const bed=(x,y,ww,hh)=>{
+   shadow(x,y,ww*.6,hh*.5);ctx.fillStyle='#624c3d';ctx.fillRect(x-ww/2,y-hh/2,ww,hh);
+   ctx.fillStyle='#c9b99b';ctx.fillRect(x-ww*.42,y-hh*.38,ww*.84,hh*.28);
+   ctx.fillStyle='#8f7660';ctx.fillRect(x-ww*.42,y-hh*.03,ww*.84,hh*.38);
+   ctx.fillStyle='#e0d2b4';ctx.fillRect(x-ww*.35,y-hh*.34,ww*.25,hh*.19);
+   ctx.strokeStyle='#3d3931';ctx.strokeRect(x-ww/2,y-hh/2,ww,hh);
+  };
+  const jar=(x,y,r,color)=>{ctx.fillStyle='rgba(25,29,24,.24)';ctx.beginPath();ctx.ellipse(x+cam.z,y+r*.9,r*1.1,r*.45,0,0,TAU);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.fillStyle='rgba(238,220,174,.5)';ctx.fillRect(x-r*.35,y-r*.8,r*.7,Math.max(1,cam.z));};
+  // Kitchen — enamel range, sink counter and a small family table.
+  cabinet(left+s*.72,top+s*.48,s*.88,s*.34,'#665f50');
+  ctx.fillStyle='#343b37';ctx.fillRect(left+s*.36,top+s*.30,s*.42,s*.34);
+  ctx.strokeStyle='#c1b89e';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.36,top+s*.30,s*.42,s*.34);
+  ctx.fillStyle='#202925';for(const [ox,oy] of [[.45,.38],[.68,.38],[.45,.55],[.68,.55]]){ctx.beginPath();ctx.arc(left+s*ox,top+s*oy,s*.055,0,TAU);ctx.fill();ctx.strokeStyle='#8b8d7d';ctx.stroke();}
+  ctx.fillStyle='#b8c1b7';ctx.fillRect(left+s*1.18,top+s*.31,s*.5,s*.27);
+  ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(left+s*1.43,top+s*.44,s*.12,s*.075,0,0,TAU);ctx.fill();
+  table(left+s*1.08,top+s*1.48,s*.78,s*.48);
+  // Pantry — open timber shelving with jars, tins and stacked provisions.
+  cabinet(left+s*3.05,top+s*.48,s*.34,s*1.18,'#594b39');
+  for(let j=0;j<3;j++){const yy=top+s*(.14+j*.36);ctx.strokeStyle='#b99a6c';ctx.lineWidth=Math.max(1,1.2*cam.z);ctx.beginPath();ctx.moveTo(left+s*2.86,yy);ctx.lineTo(left+s*3.24,yy);ctx.stroke();jar(left+s*(2.94+(j%2)*.16),yy-s*.09,s*.065,['#a9a16e','#9d7755','#b7a36d'][j]);}
+  ctx.fillStyle='#9b7950';ctx.fillRect(left+s*2.72,top+s*1.42,s*.5,s*.36);
+  ctx.strokeStyle='#d0ad78';ctx.strokeRect(left+s*2.72,top+s*1.42,s*.5,s*.36);
+  // Living room — worn rug, two-seat sofa and low coffee table.
+  ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.28,top+s*2.42,s*1.42,s*1.12);
+  ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.32,top+s*2.46,s*1.34,s*1.04);
+  cabinet(left+s*.94,top+s*2.72,s*1.05,s*.38,'#6b5949');
+  ctx.fillStyle='#b5a184';ctx.fillRect(left+s*.48,top+s*2.57,s*.25,s*.18);ctx.fillRect(left+s*1.14,top+s*2.57,s*.25,s*.18);
+  table(left+s*1.0,top+s*3.3,s*.58,s*.36);
+  // Bedroom — a proper bed, pillow, blanket and bedside chest.
+  bed(left+s*2.82,top+s*2.82,s*.88,s*1.18);
+  cabinet(left+s*2.28,top+s*2.48,s*.42,s*.48,'#71583f');
+  // Farmhouse identity details: a window, wall-mounted hooks and a boot tray.
+  ctx.fillStyle='#668078';ctx.fillRect(left+s*.58,top-s*.035,s*.68,s*.12);
+  ctx.strokeStyle='#d4c39e';ctx.lineWidth=Math.max(1,1.2*cam.z);ctx.strokeRect(left+s*.58,top-s*.035,s*.68,s*.12);
+  ctx.beginPath();ctx.moveTo(left+s*.92,top);ctx.lineTo(left+s*.92,top+s*.12);ctx.stroke();
+  ctx.fillStyle='#8d7758';ctx.fillRect(left+s*2.55,top+s*3.55,s*.34,s*.18);
+ }else{
+  // Industrial and motel fixtures retain their own existing material-specific rendering.
+  const items=b.contents||[];
+  for(let i=0;i<Math.min(items.length,w*h-1);i++){
+   const fx=x0+(i%w),fy=y0+Math.floor(i/w),p=iso(fx,fy),kind=items[i].toLowerCase();
+   const bed=kind.includes('bed'),shelf=kind.includes('shelf'),kitchen=kind.includes('kitchen')||kind.includes('range'),bench=kind.includes('bench'),crate=kind.includes('crate'),bath=kind.includes('bathroom')||kind.includes('fixture'),cabinet=kind.includes('cabinet')||kind.includes('tool');
+   const fw=s*(bed?.72:shelf?.76:.62),fh=s*(bed?.78:.55),left=p.x-fw/2,top=p.y-fh/2;
+   ctx.fillStyle='rgba(24,27,22,.3)';ctx.beginPath();ctx.ellipse(p.x+2*cam.z,p.y+fh*.34,fw*.55,fh*.22,0,0,TAU);ctx.fill();
+   ctx.fillStyle=bed?'#775b49':shelf?'#584d3e':kitchen?'#555b53':bench?'#80694e':crate?'#8a704c':bath?'#777f78':cabinet?'#6b604c':'#74634e';
+   ctx.fillRect(left,top,fw,fh);
+   ctx.strokeStyle=bed?'#b99b7a':'#c0a77e';ctx.lineWidth=Math.max(.7,.9*cam.z);ctx.strokeRect(left,top,fw,fh);
+   if(bed){
+    ctx.fillStyle='#d1c3a5';ctx.fillRect(left+fw*.12,top+fh*.1,fw*.76,fh*.28);
+    ctx.fillStyle='#a98c70';ctx.fillRect(left+fw*.1,top+fh*.45,fw*.8,fh*.08);
+   }else if(shelf){
+    for(let q=1;q<=2;q++){ctx.strokeStyle='#b39a71';ctx.beginPath();ctx.moveTo(left+2*cam.z,top+fh*q/3);ctx.lineTo(left+fw-2*cam.z,top+fh*q/3);ctx.stroke()}
+    ctx.fillStyle='#c0a174';ctx.fillRect(left+fw*.12,top+fh*.12,fw*.16,fh*.12);ctx.fillRect(left+fw*.56,top+fh*.48,fw*.2,fh*.12);
+   }else if(kitchen){
+    ctx.fillStyle='#272e2a';ctx.beginPath();ctx.arc(left+fw*.3,top+fh*.45,fw*.12,0,TAU);ctx.arc(left+fw*.7,top+fh*.45,fw*.12,0,TAU);ctx.fill();
+   }else if(bench||crate||cabinet){
+    ctx.strokeStyle='rgba(226,199,151,.45)';ctx.beginPath();ctx.moveTo(left+fw*.5,top);ctx.lineTo(left+fw*.5,top+fh);ctx.stroke();
+   }else if(bath){
+    ctx.fillStyle='#b7c1b5';ctx.beginPath();ctx.ellipse(p.x,p.y,fw*.25,fh*.28,0,0,TAU);ctx.fill();ctx.strokeStyle='#667a78';ctx.stroke();
+   }
   }
  }
  // Localized structural wear, not a blanket damage filter.
