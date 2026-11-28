@@ -15,6 +15,7 @@ Post-apocalyptic does not mean uniformly grey. Biomes need distinct palettes, ve
 - Consistent square-tile orthographic projection, depth ordering, and light direction.
 - Natural variation without losing asset identity.
 - Visual damage must correspond to underlying condition data.
+- Structural wear is component-bound: cracks, chipped plaster, exposed substrate, and surface loss must be drawn only on the wall, roof, or floor that owns the damage. Damage density and severity increase with that component's condition loss; never scatter cracks over rooms, furniture, or unrelated surfaces.
 
 ## Top-down presentation
 
