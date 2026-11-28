@@ -111,8 +111,8 @@ function drawRock(t){
 }
 function footprintCorners(b){return [iso(b.x-.5,b.y-.5),iso(b.x+b.w-.5,b.y-.5),iso(b.x+b.w-.5,b.y+b.h-.5),iso(b.x-.5,b.y+b.h-.5)]}
 function drawPlacedAssets(){
- const b=world.buildings.find(v=>v.id===world.headquarters);if(!b)return;
- for(const a of b.placedAssets||[]){const p=iso(a.x,a.y),s=26*cam.z;
+ const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
+ for(const a of assets){const p=iso(a.x,a.y),s=26*cam.z;
   if(a.category==="Floors"){ctx.fillStyle=a.kind==="Wood floor"?"rgba(177,143,99,.42)":"rgba(116,126,119,.42)";ctx.fillRect(p.x-s*.49,p.y-s*.49,s*.98,s*.98);}
   else if(a.category==="Walls"||a.category==="Doors"){ctx.fillStyle=a.category==="Doors"?"#76563d":"#625e50";ctx.fillRect(p.x-s*.46,p.y-s*.12,s*.92,s*.24);ctx.fillStyle="#b49b73";ctx.fillRect(p.x-s*.43,p.y-s*.12,s*.86,s*.045);}
   else {const colors={"Bed":"#80634f","Table":"#92734f","Chair":"#766044","Storage crate":"#9a784d","Workbench":"#6e634e","Stove":"#59625b","Lamp":"#d0ad69","Plant":"#657b50"};ctx.fillStyle="rgba(18,22,17,.3)";ctx.beginPath();ctx.ellipse(p.x+1*cam.z,p.y+5*cam.z,s*.34,s*.15,0,0,TAU);ctx.fill();ctx.fillStyle=colors[a.kind]||"#806c51";ctx.fillRect(p.x-s*.32,p.y-s*.3,s*.64,s*.52);ctx.strokeStyle="rgba(230,207,164,.65)";ctx.strokeRect(p.x-s*.32,p.y-s*.3,s*.64,s*.52);if(a.kind==="Plant"){ctx.strokeStyle="#b1c18b";ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-s*.12,p.y-s*.45);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+s*.17,p.y-s*.38);ctx.stroke();}}
@@ -126,8 +126,8 @@ function drawBlueprints(){
   const p=iso(bp.x+bp.w/2-.5,bp.y+bp.h/2-.5);
   ctx.fillStyle='rgba(24,35,32,.9)';ctx.fillRect(p.x-49*cam.z,p.y-17*cam.z,98*cam.z,28*cam.z);
   ctx.fillStyle='#d2edf5';ctx.font=`${Math.max(7,9*cam.z)}px DM Mono`;ctx.textAlign='center';
-  ctx.fillText('ROOM PLAN',p.x,p.y-5*cam.z);
-  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){ctx.fillStyle='#d7e6c4';ctx.fillText(bp.status==='complete'?'ROOM FOUNDATION BUILT':`BUILDING ${Math.min(100,Math.floor((bp.work||0)/Math.max(1,bp.w*bp.h*1.5)*100))}%`,p.x,p.y+17*cam.z)}
+  ctx.fillText(bp.type==='Room'?'ROOM PLAN':bp.kind.toUpperCase()+' PLAN',p.x,p.y-5*cam.z);
+  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){ctx.fillStyle='#d7e6c4';ctx.fillText(bp.status==='complete'?(bp.type==='Room'?'ROOM FOUNDATION BUILT':'CONSTRUCTION COMPLETE'):`BUILDING ${Math.min(100,Math.floor((bp.work||0)/Math.max(1,bp.workRequired||bp.w*bp.h*1.5)*100))}%`,p.x,p.y+17*cam.z)}
  }
 }
 function drawBuilding(b){
@@ -480,12 +480,12 @@ function moveBuildTask(p,dt){
 }
 function assignBuildTask(p){
  if(p.buildTask)return;
- const bp=(world.blueprints||[]).find(v=>(v.wood||0)<v.needWood||(v.stone||0)<v.needStone);
+ const bp=(world.blueprints||[]).find(v=>v.status!=='complete'&&((v.wood||0)<v.needWood||(v.stone||0)<v.needStone));
  if(!bp)return;
  const kind=(bp.wood||0)<bp.needWood?'wood':'stone',list=kind==='wood'?world.trees:world.rocks;
  if(!list.length)return;
  let resource=list[0],best=Infinity;for(const o of list){const d=(o.x-p.x)**2+(o.y-p.y)**2;if(d<best){best=d;resource=o}}
- const path=worldPath(p,{x:resource.x,y:resource.y});if(!path.length)return;
+ const path=worldPath(p,{x:resource.x,y:resource.y});if(!path.length&&Math.hypot(resource.x-p.x,resource.y-p.y)>.8)return;
  p.buildTask={bpId:bp.id,kind,resource,phase:'source',path,index:0};
 }
 function update(dt){
@@ -501,9 +501,9 @@ function update(dt){
  }
  if(changed){drawArrival();if(world.people.every(p=>p.arrived)){$('arrival-copy').textContent='All eight survivors have moved inside. The building remains damaged, but it is now your living headquarters.';syncModeUI();saveWorld()}}
  if(!world.people.every(p=>p.arrived))return;
- for(const bp of world.blueprints||[]){if(bp.status==='complete')continue;if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){bp.work=(bp.work||0)+dt;if(bp.work>=bp.w*bp.h*1.5){bp.status='complete';showToast('Room foundation completed.')}}}
+ for(const bp of world.blueprints||[]){if(bp.status==='complete')continue;if((bp.wood||0)>=bp.needWood&&(bp.stone||0)>=bp.needStone){bp.work=(bp.work||0)+dt;if(bp.work>=(bp.workRequired||bp.w*bp.h*1.5)){bp.status='complete';if(bp.type==='Asset'){world.placedAssets=world.placedAssets||[];world.placedAssets.push({id:bp.id,x:bp.x+.5,y:bp.y+.5,category:bp.category,kind:bp.kind})}showToast(bp.type==='Room'?'Room foundation completed.':bp.kind+' completed.');saveWorld()}}}
  const hq=world.buildings.find(b=>b.id===world.headquarters);if(!hq)return;
- for(const p of world.people){if(p.buildTask){moveBuildTask(p,dt);continue}const needsBuild=(world.blueprints||[]).some(bp=>(bp.wood||0)<bp.needWood||(bp.stone||0)<bp.needStone);if(needsBuild){assignBuildTask(p);if(p.buildTask){moveBuildTask(p,dt);continue}}
+ for(const p of world.people){if(!p.arrived)continue;if(p.buildTask){moveBuildTask(p,dt);continue}const needsBuild=(world.blueprints||[]).some(bp=>bp.status!=='complete'&&((bp.wood||0)<bp.needWood||(bp.stone||0)<bp.needStone));if(needsBuild){assignBuildTask(p);if(p.buildTask){moveBuildTask(p,dt);continue}}
   if(!p.roamPath||p.roamIndex>=p.roamPath.length){
    p.walking=false;p.roamWait=(p.roamWait||0)-dt;
    if(p.roamWait<=0)chooseRoamPath(p,hq);
@@ -520,7 +520,7 @@ function hitTest(x,y){for(const b of [...world.buildings].reverse()){if(x>=b.x-.
 function syncModeUI(){
  $('world-view-btn').classList.toggle('active',viewMode==='world'&&!planMode&&!buildMode);
  $('plan-btn').classList.toggle('active',planMode);$('build-btn').classList.toggle('active',buildMode);
- const unlocked=!!(world.headquarters&&world.people.every(p=>p.arrived));$('plan-btn').disabled=!unlocked;$('build-btn').disabled=!unlocked;
+ const unlocked=!!world.headquarters;$('plan-btn').disabled=!unlocked;$('build-btn').disabled=!unlocked;
  $('plan-btn').textContent=planMode?'CANCEL PLAN':'＋ PLAN BUILD';$('build-btn').textContent=buildMode?'CLOSE BUILD':'BUILD';
  $('build-drawer').hidden=!buildMode;
  $('map-hint').classList.toggle('plan-mode',planMode);$('map-hint').classList.toggle('build-mode',buildMode);
@@ -528,13 +528,27 @@ function syncModeUI(){
 }
 function enterInterior(){if(!selected)return;viewMode='world';planMode=false;cam.x=-(selected.x+selected.w/2)*26*cam.z;cam.y=-(selected.y+selected.h/2)*26*cam.z+view.h*.04;syncModeUI();draw()}
 function enterWorld(){viewMode='world';planMode=false;syncModeUI();draw()}
-function togglePlan(){if(!world.headquarters||!world.people.every(p=>p.arrived)){showToast('Planning unlocks once all eight survivors have settled into the headquarters.');return}planMode=!planMode;buildMode=false;buildAsset=null;syncModeUI();draw()}
-function toggleBuild(){if(!world.headquarters||!world.people.every(p=>p.arrived)){showToast('Building unlocks once all eight survivors have settled into the headquarters.');return}buildMode=!buildMode;planMode=false;planDrag=null;buildAsset=null;if(buildMode)renderBuildCatalog();syncModeUI();draw()}
+function togglePlan(){if(!world.headquarters){showToast('Choose a headquarters before planning construction. Your current world will be kept.');return}planMode=!planMode;buildMode=false;buildAsset=null;syncModeUI();draw()}
+function toggleBuild(){if(!world.headquarters){showToast('Choose a headquarters before starting construction. Your current world will be kept.');return}buildMode=!buildMode;planMode=false;planDrag=null;buildAsset=null;if(buildMode)renderBuildCatalog();syncModeUI();draw()}
 const BUILD_CATALOG={Floors:['Wood floor','Concrete floor'],Walls:['Wall segment'],Doors:['Door'],Furniture:['Bed','Table','Chair','Storage crate','Workbench','Stove','Lamp','Plant'],Utilities:['Water barrel','Generator']};
 function renderBuildCatalog(){const tabs=$('build-categories');tabs.innerHTML=Object.keys(BUILD_CATALOG).map(k=>'<button class="build-tab '+(k===buildCategory?'active':'')+'" data-category="'+k+'">'+k+'</button>').join('');$('build-assets').innerHTML=BUILD_CATALOG[buildCategory].map((name,i)=>'<button class="asset-card '+(buildAsset?.kind===name?'selected':'')+'" data-asset="'+name+'"><span class="asset-swatch asset-'+buildCategory.toLowerCase()+'">'+(name==='Bed'?'▰':name==='Plant'?'♣':name==='Lamp'?'◉':name==='Door'?'▯':name==='Wall segment'?'━':name==='Stove'?'▦':name==='Chair'?'▣':name==='Table'?'▤':name==='Workbench'?'⚒':name==='Generator'?'ϟ':name==='Water barrel'?'◍':'▧')+'</span><span>'+name+'</span></button>').join('');}
 function chooseBuildCategory(category){buildCategory=category;buildAsset=null;renderBuildCatalog()}
-function chooseBuildAsset(kind){buildAsset={category:buildCategory,kind};renderBuildCatalog();showToast(kind+' selected. Tap a tile inside your headquarters to place it.')}
-function placeBuildAsset(wx,wy){if(!buildAsset)return false;const b=world.buildings.find(v=>v.id===world.headquarters);if(!b||wx<b.x||wy<b.y||wx>=b.x+b.w||wy>=b.y+b.h){showToast('Place interior assets inside your headquarters for now.');return true}b.placedAssets=b.placedAssets||[];const x=Math.floor(wx)+.5,y=Math.floor(wy)+.5;if(b.placedAssets.some(a=>Math.floor(a.x)===Math.floor(x)&&Math.floor(a.y)===Math.floor(y))){showToast('That tile already has a custom asset.');return true}b.placedAssets.push({id:'asset-'+Date.now(),x,y,category:buildAsset.category,kind:buildAsset.kind});saveWorld();draw();return true}
+function chooseBuildAsset(kind){buildAsset={category:buildCategory,kind};renderBuildCatalog();showToast(kind+' selected. Tap a map tile to place its construction blueprint.')}
+function placeBuildAsset(wx,wy){
+ if(!buildAsset)return false;
+ const x=Math.floor(wx),y=Math.floor(wy);
+ if(x<0||y<0||x>=world.size||y>=world.size){showToast('Choose a tile inside the map.');return true}
+ if(world.blueprints.some(bp=>bp.type==='Asset'&&bp.x===x&&bp.y===y&&bp.status!=='complete')){showToast('A construction blueprint already occupies that tile.');return true}
+ if(world.placedAssets?.some(a=>Math.floor(a.x)===x&&Math.floor(a.y)===y)){showToast('That tile is already occupied.');return true}
+ const inside=world.buildings.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
+ const structural=['Floors','Walls','Doors'].includes(buildAsset.category);
+ if(inside&&!structural){showToast('Furniture and utilities must be placed inside a building.');return true}
+ if(!inside&&buildAsset.category==='Furniture'){showToast('Furniture must be placed inside a building.');return true}
+ const needWood=buildAsset.category==='Floors'?1:buildAsset.category==='Walls'?3:buildAsset.category==='Doors'?2:2;
+ const needStone=buildAsset.category==='Floors'&&buildAsset.kind==='Concrete floor'?2:buildAsset.category==='Utilities'?1:0;
+ const bp={id:'asset-plan-'+Date.now(),type:'Asset',category:buildAsset.category,kind:buildAsset.kind,x,y,w:1,h:1,status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:buildAsset.category==='Walls'?5:buildAsset.category==='Doors'?4:3};
+ world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();draw();showToast(buildAsset.kind+' blueprint placed. Survivors will gather materials and build it.');return true;
+}
 function placeBlueprintAt(a,b){
  const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x)+1,h=Math.abs(b.y-a.y)+1;
  if(w<2||h<2){showToast('Drag across at least 2×2 tiles to plan a room.');return}
@@ -542,7 +556,7 @@ function placeBlueprintAt(a,b){
  if(overlaps){showToast('That room overlaps an existing structure or plan.');return}
  if(x<0||y<0||x+w>world.size||y+h>world.size){showToast('Room must fit inside the map.');return}
  const area=w*h,needWood=Math.max(4,Math.ceil(area*1.5)),needStone=Math.max(3,Math.ceil(area*.8));
- const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0};
+ const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0,workRequired:w*h*1.5};
  world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();showToast(`Room planned: ${needWood} timber and ${needStone} stone required.`);draw()
 }
 function planObjectAt(wx,wy){for(const bp of world.blueprints||[])if(wx>=bp.x&&wx<bp.x+bp.w&&wy>=bp.y&&wy<bp.y+bp.h){selectedPlan=bp.id;showToast('Room plan · '+(bp.wood||0)+'/'+bp.needWood+' timber · '+(bp.stone||0)+'/'+bp.needStone+' stone.');return true}return false}
@@ -555,7 +569,7 @@ function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show')
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('aftermath-worlds',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveWorld(){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readwrite');tx.objectStore('saves').put(world,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();$('save-state').textContent='SAVED';showToast('World saved on this device.')}catch(e){try{localStorage.setItem('aftermath-save',JSON.stringify(world));$('save-state').textContent='SAVED';showToast('World saved locally.')}catch{showToast('Could not save this world.')}}}
 async function loadWorld(){try{const db=await openDB();const data=await new Promise((resolve,reject)=>{const tx=db.transaction('saves','readonly'),req=tx.objectStore('saves').get('current');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(data)return data}catch{}try{return JSON.parse(localStorage.getItem('aftermath-save'))}catch{return null}}
-async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.buildings.forEach(b=>{b.placedAssets=b.placedAssets||[]});world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
+async function boot(){let saved=await loadWorld();world=saved||generate();world.blueprints=world.blueprints||[];world.placedAssets=world.placedAssets||[];world.buildings.forEach(b=>{b.placedAssets=b.placedAssets||[]});world.buildings.forEach(b=>{b.x=Math.round(b.x);b.y=Math.round(b.y);if(b.type==='Motel'&&b.h<4)b.h=4});if(world.headquarters){selected=world.buildings.find(b=>b.id===world.headquarters);if(selected&&world.people.every(p=>!p.home)){const spots=arrivalSpots(selected);world.people.forEach((p,i)=>{p.x=spots[i].x;p.y=spots[i].y;p.arrived=true;p.arriving=false;p.home=true;p.roamPath=null;p.roamWait=i*.45})}else if(selected){world.people.forEach((p,i)=>{p.roamPath=null;p.roamWait=(p.roamWait||i*.5)})}$('empty-state').hidden=true;$('building-state').hidden=true;$('claimed-state').hidden=false;$('inspect-kicker').textContent='THE FIRST NIGHT';$('claimed-name').textContent=selected?.name||'Headquarters';$('arrival-copy').textContent=world.people.every(p=>p.arrived)?'All eight survivors have reached their new headquarters.':'Your group is still making its way to the building.';drawArrival()}else showIntro();syncModeUI();updateMeta();resize();center();if(saved)showToast('Your saved settlement has been restored.')}
 canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
 $('claim-btn').addEventListener('click',chooseHQ);$('inspect-interior-btn').addEventListener('click',enterInterior);$('world-view-btn').addEventListener('click',enterWorld);$('plan-btn').addEventListener('click',togglePlan);$('build-btn').addEventListener('click',toggleBuild);$('close-build').addEventListener('click',toggleBuild);$('build-categories').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b)chooseBuildCategory(b.dataset.category)});$('build-assets').addEventListener('click',e=>{const b=e.target.closest('[data-asset]');if(b)chooseBuildAsset(b.dataset.asset)});$('close-inspector').addEventListener('click',showIntro);$('zoom-in').addEventListener('click',()=>zoom(1.18));$('zoom-out').addEventListener('click',()=>zoom(.85));$('recenter-btn').addEventListener('click',center);$('save-btn').addEventListener('click',saveWorld);$('new-world-btn').addEventListener('click',()=>{if(!confirm('Generate a new settlement? Your current world will be replaced on this device.'))return;world=generate();selected=null;showIntro();updateMeta();center();saveWorld();showToast('A new region has been generated.')});
 addEventListener('resize',resize);document.addEventListener('contextmenu',e=>e.preventDefault());boot().then(()=>requestAnimationFrame(loop));
