@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#171c19">
+<meta name="description" content="AFTERMATH — reclaim a place to call home.">
+<title>AFTERMATH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/main.css">
+</head>
+<body>
+<main id="game">
+<canvas id="world" aria-label="Isometric abandoned settlement. Drag to explore, pinch to zoom, tap a building to inspect."></canvas>
+<div class="vignette"></div>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">A</span><div><strong>AFTERMATH</strong><small id="phase-label">THE RUINS · DAY 01</small></div></div>
+  <div class="world-meta"><span class="live-dot"></span><span id="biome-label">GENERATING REGION</span><span class="seed" id="seed-label">SEED —</span></div>
+</header>
+<div class="map-hint" id="map-hint"><span class="hint-icon">⌖</span> DRAG TO EXPLORE <i></i> TAP A BUILDING TO INSPECT</div>
+<section class="side-panel" id="inspector" aria-live="polite">
+  <div class="panel-grip"></div>
+  <div class="panel-top"><span class="eyebrow" id="inspect-kicker">SETTLEMENT SCOUTING</span><button class="icon-btn" id="close-inspector" aria-label="Close inspector">×</button></div>
+  <div id="empty-state">
+    <h1>A place to<br><em>begin again.</em></h1>
+    <p>Eight survivors. One abandoned settlement. Somewhere in these ruins is a place worth reclaiming.</p>
+    <div class="survivor-strip" id="survivor-strip"></div>
+    <div class="panel-note"><span class="note-mark">i</span><span>Explore the settlement. Tap any structure to learn what remains—and what it might cost to make it home.</span></div>
+  </div>
+  <div id="building-state" hidden>
+    <div class="building-heading"><div><span class="eyebrow" id="building-type">ABANDONED STRUCTURE</span><h2 id="building-name">Building</h2></div><span class="condition" id="condition-chip">DAMAGED</span></div>
+    <p class="building-desc" id="building-desc"></p>
+    <div class="stats-grid" id="stats-grid"></div>
+    <div class="detail-block"><span class="eyebrow">WHAT REMAINS</span><div id="contents-list" class="tag-list"></div></div>
+    <div class="detail-block"><span class="eyebrow">KNOWN CONCERNS</span><div id="hazard-list" class="concerns"></div></div>
+    <div class="detail-block"><span class="eyebrow">POTENTIAL</span><p id="potential-text" class="potential"></p></div>
+    <button class="primary-btn" id="claim-btn">MAKE THIS OUR HEADQUARTERS <span>↗</span></button>
+    <p class="fine-print">Choosing a headquarters does not repair it. Its damage, contents, and risks remain.</p>
+  </div>
+  <div id="claimed-state" hidden>
+    <span class="success-mark">✓</span><span class="eyebrow">HEADQUARTERS ESTABLISHED</span>
+    <h2 id="claimed-name">A new beginning.</h2>
+    <p id="arrival-copy">Your group is making its way to the building.</p>
+    <div class="arrival-list" id="arrival-list"></div>
+    <div class="panel-note"><span class="note-mark">↗</span><span>The settlement is yours now. This is the beginning—not the end—of what happens here.</span></div>
+  </div>
+  <div class="panel-footer"><span>WORLD STATE <b id="save-state">UNSAVED</b></span><button id="save-btn" class="text-btn">SAVE WORLD ↗</button></div>
+</section>
+<div class="bottom-controls">
+  <button class="control-btn" id="recenter-btn"><span>◎</span> CENTER</button>
+  <button class="control-btn" id="zoom-out">−</button><button class="control-btn" id="zoom-in">+</button>
+  <button class="control-btn new-world" id="new-world-btn">↻ NEW WORLD</button>
+</div>
+<div class="toast" id="toast"></div>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body></html>
