@@ -483,12 +483,20 @@ function worldEdgeWalkable(from,to){
 function worldPath(from,to){
  const sx=Math.max(0,Math.min(world.size-1,Math.round(from.x))),sy=Math.max(0,Math.min(world.size-1,Math.round(from.y)));
  const gx=Math.max(0,Math.min(world.size-1,Math.round(to.x))),gy=Math.max(0,Math.min(world.size-1,Math.round(to.y)));
- const key=(x,y)=>x+','+y,start=key(sx,sy),goal=key(gx,gy),queue=[[sx,sy]],came=new Map([[start,null]]);
+ const key=(x,y)=>x+','+y,goal=key(gx,gy),queue=[],came=new Map();
+ // Seed the search only from nearby tile centers that can be reached without crossing a wall.
+ const starts=[[sx,sy],[sx+1,sy],[sx-1,sy],[sx,sy+1],[sx,sy-1]]
+  .filter(([x,y])=>x>=0&&y>=0&&x<world.size&&y<world.size)
+  .sort((a,b)=>Math.hypot(a[0]-from.x,a[1]-from.y)-Math.hypot(b[0]-from.x,b[1]-from.y));
+ for(const [x,y] of starts){const k=key(x,y);if(came.has(k)||!worldEdgeWalkable(from,{x,y}))continue;came.set(k,null);queue.push([x,y])}
+ if(!queue.length)return[];
  for(let i=0;i<queue.length;i++){const [x,y]=queue[i],k=key(x,y);if(k===goal)break;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;const from={x,y},to={x:nx,y:ny};if(!worldEdgeWalkable(from,to))continue;came.set(nk,k);queue.push([nx,ny])}
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;if(!worldEdgeWalkable({x,y},{x:nx,y:ny}))continue;came.set(nk,k);queue.push([nx,ny])}
  }
  if(!came.has(goal))return[];
- const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x,y});k=came.get(k)}path.reverse();return path;
+ const path=[];let k=goal;while(k&&came.get(k)!==null){const [x,y]=k.split(',').map(Number);path.push({x,y});k=came.get(k)}
+ if(k){const [x,y]=k.split(',').map(Number);path.push({x,y})}
+ path.reverse();return path;
 }
 function finishConstruction(bp){
  if(!bp||bp.status==='complete')return;
@@ -529,7 +537,7 @@ function moveBuildTask(p,dt){
  }
  const next=task.path[task.index];if(!next){task.path=[];return true}
  const dx=next.x-p.x,dy=next.y-p.y,d=Math.hypot(dx,dy);
- if(d<.035){p.x=next.x;p.y=next.y;task.index++;return true}
+ if(d<.035){advanceSurvivor(p,next,dt,.72);task.index++;return true}
  advanceSurvivor(p,next,dt,.72);return true;
 }
 function assignBuildTask(p){
@@ -569,7 +577,7 @@ function update(dt){
    continue;
   }
   const next=p.roamPath[p.roamIndex],dx=next.x-p.x,dy=next.y-p.y,dist=Math.hypot(dx,dy);
-  if(dist<.035){p.x=next.x;p.y=next.y;p.roamIndex++;continue}
+  if(dist<.035){advanceSurvivor(p,next,dt,.62);p.roamIndex++;continue}
   advanceSurvivor(p,next,dt,.62);
  }
 }
