@@ -488,7 +488,7 @@ function worldPath(from,to){
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;const from={x:x+.5,y:y+.5},to={x:nx+.5,y:ny+.5};if(!worldEdgeWalkable(from,to))continue;came.set(nk,k);queue.push([nx,ny])}
  }
  if(!came.has(goal))return[];
- const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x:x+.5,y:y+.5});k=came.get(k)}path.reverse();return path;
+ const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x,y});k=came.get(k)}path.reverse();return path;
 }
 function finishConstruction(bp){
  if(!bp||bp.status==='complete')return;
