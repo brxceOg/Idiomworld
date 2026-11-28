@@ -12,4 +12,4 @@
 @media(max-width:700px){.build-drawer{top:auto;bottom:calc(env(safe-area-inset-bottom) + 62px);left:10px;right:10px;transform:none;width:auto;max-height:46dvh;padding:14px}.build-drawer h2{font-size:22px}.build-assets{grid-template-columns:repeat(2,minmax(0,1fr))}.asset-card{min-height:50px;padding:6px}.asset-swatch{width:29px;height:29px;flex-basis:29px}}
 
 /* Let empty build-drawer space pass map gestures through while keeping controls interactive. */
-.build-drawer{pointer-events:none}.build-drawer>*{pointer-events:auto}
+.build-drawer{pointer-events:none}.build-drawer button{pointer-events:auto}
