@@ -361,7 +361,7 @@ function draw(){
  for(const item of objects){if(item.kind==='tree')drawTree(item.o);else if(item.kind==='rock')drawRock(item.o);else drawBuilding(item.o)}
  // Draw people after building floors so residents remain visible inside roof-hidden structures.
  for(const person of [...world.people].sort((a,b)=>a.y-b.y))drawPerson(person);
- drawBlueprints();
+ drawPlacedAssets();drawBlueprints();
  if(planMode&&planDrag){const x=Math.min(planDrag.start.x,planDrag.end.x),y=Math.min(planDrag.start.y,planDrag.end.y),fake={x,y,w:Math.abs(planDrag.end.x-planDrag.start.x)+1,h:Math.abs(planDrag.end.y-planDrag.start.y)+1},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.22)','#c4e5ee',1.8)}
  ctx.fillStyle='rgba(235,224,193,.65)';ctx.font='10px DM Mono';ctx.textAlign='right';ctx.fillText('N ↑',view.w-22,view.h*.46+20);
 }
