@@ -100,3 +100,5 @@ Planning mode uses touch/mouse drag selection to define custom rectangular room 
 - The Needs dashboard is a separate colony-wide interface showing residents, bed capacity, sleep pressure, assignments, and shortages. Other necessities are added as their physical facility systems are implemented.
 
 - When bed capacity is below the resident count, access rotates between residents each in-game day so limited sleeping opportunities are shared as fairly as possible; the dashboard continues to show the current shortfall.
+
+- Camera zoom is gesture-only on touch devices: pinch with two fingers. Dedicated zoom-in and zoom-out buttons are intentionally omitted; the CENTER control remains for recentering the map.
