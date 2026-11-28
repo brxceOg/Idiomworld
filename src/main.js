@@ -13,7 +13,7 @@ Farmhouse:{desc:'A weathered rural homestead with open land and the remnants of 
 Warehouse:{desc:'A broad industrial shell. The roof still stands, but the interior has not been kind to it.',pros:'Useful open floor space, storage infrastructure, and access for salvaged materials.',contents:['Steel shelving','Loading trolley','Work bench','Shipping crates','Tool cabinet'],risks:['Unstable shelving near the north wall','No reliable heat or domestic plumbing'],potential:'Excellent logistics and workshop potential. Turning a cold, open industrial space into a home will take real work.',rooms:['Main floor','Loading bay','Office','Utility closet'],base:72},
 Motel:{desc:'A roadside motor lodge whose rooms still hold traces of the people who left in a hurry.',pros:'Several separate rooms, beds, bathrooms, and a communal lobby remain.',contents:['Room beds','Lobby furniture','Small refrigerator','Bathroom fixtures','Laundry cart'],risks:['Several windows are broken','Room 06 has a soft, water-damaged floor'],potential:'The easiest place to shelter a group quickly, but many small rooms and fixtures mean a steady repair burden.',rooms:['Lobby','Six guest rooms','Laundry','Manager office'],base:67}
 };
-let world=null,selected=null,cam={x:0,y:0,z:.78},view={w:0,h:0,dpr:1},pointers=new Map(),gesture=null,lastTap=0,anim=0,lastFrame=0,toastTimer,viewMode="world",planMode=false;
+let world=null,selected=null,cam={x:0,y:0,z:.78},view={w:0,h:0,dpr:1},pointers=new Map(),gesture=null,lastTap=0,anim=0,lastFrame=0,toastTimer,viewMode="world",planMode=false,planDrag=null,selectedPlan=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function pick(r,a){return a[Math.floor(r()*a.length)]}function int(r,a,b){return Math.floor(r()*(b-a+1))+a}
@@ -111,7 +111,16 @@ function drawRock(t){
 }
 function footprintCorners(b){return [iso(b.x-.5,b.y-.5),iso(b.x+b.w-.5,b.y-.5),iso(b.x+b.w-.5,b.y+b.h-.5),iso(b.x-.5,b.y+b.h-.5)]}
 function drawBlueprints(){
- for(const bp of world.blueprints||[]){const c=footprintCorners(bp);poly(c,'rgba(111,173,196,.18)','#a6d7e6',1.5);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#a6d7e6';ctx.lineWidth=1.2;ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.restore();const p=iso(bp.x+bp.w/2-.5,bp.y+bp.h/2-.5);ctx.fillStyle='#d2edf5';ctx.font='9px DM Mono';ctx.textAlign='center';ctx.fillText('PLANNED',p.x,p.y)}
+ for(const bp of world.blueprints||[]){
+  const c=footprintCorners(bp),chosen=selectedPlan===bp.id;
+  poly(c,'rgba(111,173,196,.18)',chosen?'#e7d09a':'#a6d7e6',chosen?2.2:1.5);
+  ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=chosen?'#e7d09a':'#a6d7e6';ctx.lineWidth=1.2;ctx.beginPath();c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke();ctx.restore();
+  const p=iso(bp.x+bp.w/2-.5,bp.y+bp.h/2-.5);
+  ctx.fillStyle='rgba(24,35,32,.9)';ctx.fillRect(p.x-49*cam.z,p.y-17*cam.z,98*cam.z,28*cam.z);
+  ctx.fillStyle='#d2edf5';ctx.font=`${Math.max(7,9*cam.z)}px DM Mono`;ctx.textAlign='center';
+  ctx.fillText('ROOM PLAN',p.x,p.y-5*cam.z);
+  ctx.fillStyle='#e4d3aa';ctx.fillText(`WOOD ${bp.wood||0}/${bp.needWood||0} · STONE ${bp.stone||0}/${bp.needStone||0}`,p.x,p.y+7*cam.z);
+ }
 }
 function drawBuilding(b){
  const s=26*cam.z,x0=b.x,y0=b.y,w=b.w,h=b.h,selectedHere=selected?.id===b.id||world.headquarters===b.id;
@@ -333,7 +342,7 @@ function draw(){
  // Draw people after building floors so residents remain visible inside roof-hidden structures.
  for(const person of [...world.people].sort((a,b)=>a.y-b.y))drawPerson(person);
  drawBlueprints();
- if(planMode){const p=toWorld(view.w/2,view.h*.48),gx=Math.round(p.x),gy=Math.round(p.y),fake={x:gx,y:gy,w:3,h:3},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.18)','#a6d7e6',1.5)}
+ if(planMode&&planDrag){const x=Math.min(planDrag.start.x,planDrag.end.x),y=Math.min(planDrag.start.y,planDrag.end.y),fake={x,y,w:Math.abs(planDrag.end.x-planDrag.start.x)+1,h:Math.abs(planDrag.end.y-planDrag.start.y)+1},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.22)','#c4e5ee',1.8)}
  ctx.fillStyle='rgba(235,224,193,.65)';ctx.font='10px DM Mono';ctx.textAlign='right';ctx.fillText('N ↑',view.w-22,view.h*.46+20);
 }
 function updateMeta(){$('biome-label').textContent=world.biome.name;$('seed-label').textContent='SEED '+world.seed;$('phase-label').textContent=world.headquarters?'COLONY · DAY 01':'THE RUINS · DAY 01';$('save-state').textContent='READY'}
@@ -453,22 +462,38 @@ function syncModeUI(){
  $('plan-btn').disabled=!(world.headquarters&&world.people.every(p=>p.arrived));
  $('plan-btn').textContent=planMode?'CANCEL PLAN':'＋ PLAN BUILD';
  $('map-hint').classList.toggle('plan-mode',planMode);$('map-hint').classList.toggle('interior-mode',viewMode==='interior');
- $('map-hint').textContent=!world.headquarters?'SCOUT THE RUINS · SELECT A HEADQUARTERS TO BEGIN':planMode?'COLONY PLANNING · TAP A TILE TO PLACE A BLUEPRINT':'COLONY MAP · ROOFS HIDDEN ON SELECTED STRUCTURE';
+ $('map-hint').textContent=!world.headquarters?'SCOUT THE RUINS · SELECT A HEADQUARTERS TO BEGIN':planMode?'ROOM PLANNING · DRAG TO DRAW · TAP FURNITURE TO REMOVE':'COLONY MAP · ROOFS HIDDEN ON SELECTED STRUCTURE';
 }
 function enterInterior(){if(!selected)return;viewMode='world';planMode=false;cam.x=-(selected.x+selected.w/2)*26*cam.z;cam.y=-(selected.y+selected.h/2)*26*cam.z+view.h*.04;syncModeUI();draw()}
 function enterWorld(){viewMode='world';planMode=false;syncModeUI();draw()}
 function togglePlan(){if(!world.headquarters||!world.people.every(p=>p.arrived)){showToast('Construction unlocks once all eight survivors have settled into the headquarters.');return}planMode=!planMode;syncModeUI();draw()}
-function placeBlueprintAt(wx,wy){
- if(!world.headquarters||!world.people.every(p=>p.arrived)){showToast('Construction unlocks after the survivors have settled into the headquarters.');planMode=false;syncModeUI();return}
- const x=Math.round(wx),y=Math.round(wy),w=3,h=3;
- const overlaps=world.buildings.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)||world.blueprints.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y);
- if(overlaps){showToast('That footprint overlaps an existing structure or plan.');return}
- if(x<0||y<0||x+w>world.size||y+h>world.size){showToast('Blueprint must fit inside the map.');return}
- world.blueprints.push({id:'plan-'+Date.now(),x,y,w,h,type:'Shelter',status:'planned',created:Date.now()});saveWorld();showToast('3×3 shelter blueprint placed on the grid.');draw()
+function placeBlueprintAt(a,b){
+ const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x)+1,h=Math.abs(b.y-a.y)+1;
+ if(w<2||h<2){showToast('Drag across at least 2×2 tiles to plan a room.');return}
+ const overlaps=world.buildings.some(v=>x<v.x+v.w&&x+w>v.x&&y<v.y+v.h&&y+h>v.y)||world.blueprints.some(v=>x<v.x+v.w&&x+w>v.x&&y<v.y+v.h&&y+h>v.y);
+ if(overlaps){showToast('That room overlaps an existing structure or plan.');return}
+ if(x<0||y<0||x+w>world.size||y+h>world.size){showToast('Room must fit inside the map.');return}
+ const area=w*h,needWood=Math.max(4,Math.ceil(area*1.5)),needStone=Math.max(3,Math.ceil(area*.8));
+ const bp={id:'room-'+Date.now(),x,y,w,h,type:'Room',status:'planned',created:Date.now(),needWood,needStone,wood:0,stone:0,work:0};
+ world.blueprints.push(bp);selectedPlan=bp.id;saveWorld();showToast(`Room planned: ${needWood} timber and ${needStone} stone required.`);draw()
 }
-function pointerDown(e){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)gesture={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:0,mode:'pan'};else if(pointers.size===2){const a=[...pointers.values()];gesture={mode:'pinch',dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:cam.z,mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}}}
-function pointerMove(e){if(!pointers.has(e.pointerId)||!gesture)return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&gesture.mode==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;gesture.moved+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy}else if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(gesture.mode!=='pinch'){gesture.mode='pinch';gesture.dist=d;gesture.zoom=cam.z}cam.z=clamp(gesture.zoom*d/Math.max(gesture.dist,1),.42,1.65)}}
-function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&gesture.mode==='pan'&&gesture.moved<12&&pointers.size===1;pointers.delete(e.pointerId);if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)placeBlueprintAt(w.x,w.y);else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
+function planObjectAt(wx,wy){
+ for(const bp of world.blueprints||[])if(wx>=bp.x&&wx<bp.x+bp.w&&wy>=bp.y&&wy<bp.y+bp.h){selectedPlan=bp.id;showToast(`Room plan · ${bp.wood||0}/${bp.needWood} timber · ${bp.stone||0}/${bp.needStone} stone. Long-press plan removal is coming.`);return true}
+ const b=world.buildings.find(v=>v.id===world.headquarters);
+ if(!b||b.type!=='Farmhouse')return false;
+ const lx=wx-b.x,ly=wy-b.y;
+ const objects=[
+  ['Enamel range',.38,.30,.76,.64],['Sink counter',1.23,.31,1.65,.55],['Dining table',.925,.83,1.475,1.17],
+  ['Pantry shelving',3.10,.19,3.38,1.01],['Provision crate',2.85,1,3.23,1.28],
+  ['Sofa',.61,2.45,1.43,2.75],['Coffee table',.91,3.28,1.29,3.52],['Bed',2.54,2.26,3.22,3.18],['Bedside chest',3.37,2.17,3.67,2.51]
+ ];
+ const hit=objects.find(o=>lx>=o[1]&&lx<=o[3]&&ly>=o[2]&&ly<=o[4]);
+ if(hit){if(confirm(`Dismantle ${hit[0]}? This removes it from the headquarters.`)){b.removedFixtures=b.removedFixtures||[];b.removedFixtures.push(hit[0]);saveWorld();showToast(hit[0]+' dismantled.')}else showToast(hit[0]+' selected.');return true}
+ return false;
+}
+function pointerDown(e){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){const w=toWorld(e.clientX,e.clientY);gesture={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:0,mode:planMode?'plan-draw':'pan'};if(planMode)planDrag={start:{x:Math.floor(w.x),y:Math.floor(w.y)},end:{x:Math.floor(w.x),y:Math.floor(w.y)}}}else if(pointers.size===2){planDrag=null;const a=[...pointers.values()];gesture={mode:'pinch',dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom:cam.z,mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}}}
+function pointerMove(e){if(!pointers.has(e.pointerId)||!gesture)return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&gesture.mode==='pan'){const dx=e.clientX-prev.x,dy=e.clientY-prev.y;gesture.moved+=Math.abs(dx)+Math.abs(dy);cam.x+=dx;cam.y+=dy}else if(pointers.size===1&&gesture.mode==='plan-draw'){gesture.moved+=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);const w=toWorld(e.clientX,e.clientY);planDrag.end={x:Math.floor(w.x),y:Math.floor(w.y)}}else if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(gesture.mode!=='pinch'){gesture.mode='pinch';gesture.dist=d;gesture.zoom=cam.z}cam.z=clamp(gesture.zoom*d/Math.max(gesture.dist,1),.42,1.65)}}
+function pointerUp(e){if(!pointers.has(e.pointerId))return;const wasTap=gesture&&gesture.mode==='pan'&&gesture.moved<12&&pointers.size===1;const wasPlan=gesture?.mode==='plan-draw'&&pointers.size===1;const drag=planDrag;pointers.delete(e.pointerId);if(wasPlan&&drag){const w=toWorld(e.clientX,e.clientY);drag.end={x:Math.floor(w.x),y:Math.floor(w.y)};if(Math.abs(drag.end.x-drag.start.x)+Math.abs(drag.end.y-drag.start.y)>0)placeBlueprintAt(drag.start,drag.end);else planObjectAt(w.x,w.y);planDrag=null}else if(wasTap&&viewMode==='world'){const w=toWorld(e.clientX,e.clientY);if(planMode)planObjectAt(w.x,w.y);else{const b=hitTest(w.x,w.y);if(b)inspect(b);else if(!world.headquarters)showIntro()}}if(!pointers.size)gesture=null;else if(pointers.size===1){const p=[...pointers.values()][0];gesture={mode:'pan',x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:20}}}
 function zoom(f){cam.z=clamp(cam.z*f,.42,1.65);draw()}
 function center(){cam.z=clamp(Math.min((view.w-36)/(world.size*26),(view.h-150)/(world.size*26)),.42,.9);cam.x=-(world.size*13)*cam.z;cam.y=-(world.size*13)*cam.z+30;draw()}
 function showToast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
