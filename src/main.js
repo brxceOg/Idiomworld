@@ -198,6 +198,47 @@ function drawBlueprints(){
   }
   ctx.restore();}
 }
+function drawBuildingStructure(b){
+ const s=26*cam.z,left=iso(b.x,b.y).x-s/2,top=iso(b.x,b.y).y-s/2;
+ const wallRuns=b.layers?.walls||[];
+ for(const run of wallRuns){
+  const openings=(b.layers?.doorways||[]).filter(d=>d.wallId===run.id);
+  const horizontal=run.axis==='horizontal',fixed=horizontal?top+run.at*s:left+run.at*s;
+  const intervals=[];let cursor=run.start;
+  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.39})).sort((a,b)=>a.center-b.center);
+  for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
+  if(cursor<run.end)intervals.push([cursor,run.end]);
+  for(const [a,z] of intervals){
+   const px=horizontal?left+a*s:fixed-s*.08,py=horizontal?fixed-s*.08:top+a*s,ww=horizontal?(z-a)*s:s*.16,hh=horizontal?s*.16:(z-a)*s;
+   ctx.fillStyle='rgba(24,28,23,.32)';ctx.fillRect(px+1*cam.z,py+s*.055,ww,hh);
+   ctx.fillStyle='#55574b';ctx.fillRect(px,py,ww,hh);
+   ctx.fillStyle='#a49a7e';if(horizontal)ctx.fillRect(px,py,ww,Math.max(1.4*cam.z,s*.035));else ctx.fillRect(px,py,Math.max(1.4*cam.z,s*.035),hh);
+   ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
+  }
+ }
+ for(const d of b.layers?.doors||[]){
+  const dx=left+d.x*s,dy=top+d.y*s,half=s*.39,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
+  ctx.lineWidth=Math.max(1.1,cam.z*2.2);ctx.lineCap='round';
+  ctx.fillStyle='#332f27';ctx.strokeStyle='#332f27';
+  if(d.orientation==='horizontal'){
+   ctx.fillRect(dx-half-s*.025,dy-s*.105,s*.05,s*.21);ctx.fillRect(dx+half-s*.025,dy-s*.105,s*.05,s*.21);
+   const hingeX=dx-half,hingeY=dy;
+   ctx.strokeStyle=d.exterior?'#b18d5e':'#96734f';ctx.lineWidth=Math.max(2,cam.z*5);
+   ctx.beginPath();ctx.moveTo(hingeX,hingeY);ctx.lineTo(hingeX+Math.cos(angle)*s*.78,hingeY+Math.sin(angle)*s*.78);ctx.stroke();
+   ctx.strokeStyle='rgba(231,207,165,.8)';ctx.lineWidth=Math.max(.7,cam.z);
+   ctx.beginPath();ctx.moveTo(hingeX+Math.cos(angle)*s*.12,hingeY+Math.sin(angle)*s*.12);ctx.lineTo(hingeX+Math.cos(angle)*s*.68,hingeY+Math.sin(angle)*s*.68);ctx.stroke();
+   ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(hingeX,hingeY,Math.max(1,s*.045),0,TAU);ctx.fill();
+  }else{
+   ctx.fillRect(dx-s*.105,dy-half-s*.025,s*.21,s*.05);ctx.fillRect(dx-s*.105,dy+half-s*.025,s*.21,s*.05);
+   const hingeX=dx,hingeY=dy-half;
+   ctx.strokeStyle=d.exterior?'#b18d5e':'#96734f';ctx.lineWidth=Math.max(2,cam.z*5);
+   ctx.beginPath();ctx.moveTo(hingeX,hingeY);ctx.lineTo(hingeX+Math.sin(angle)*s*.78,hingeY+Math.cos(angle)*s*.78);ctx.stroke();
+   ctx.strokeStyle='rgba(231,207,165,.8)';ctx.lineWidth=Math.max(.7,cam.z);
+   ctx.beginPath();ctx.moveTo(hingeX+Math.sin(angle)*s*.12,hingeY+Math.cos(angle)*s*.12);ctx.lineTo(hingeX+Math.sin(angle)*s*.68,hingeY+Math.cos(angle)*s*.68);ctx.stroke();
+   ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(hingeX,hingeY,Math.max(1,s*.045),0,TAU);ctx.fill();
+  }
+ }
+}
 function drawBuilding(b){
  const s=26*cam.z,x0=b.x,y0=b.y,w=b.w,h=b.h,selectedHere=selected?.id===b.id||world.headquarters===b.id;
  const wall='#45483e',wallLight='#777566';
@@ -238,38 +279,7 @@ function drawBuilding(b){
   }
  }
  ctx.restore();
- // Draw each wall run as a continuous structure, split only where a real doorway exists.
- const wallRuns=b.layers?.walls||[];
- for(const run of wallRuns){
-  const openings=(b.layers?.doorways||[]).filter(d=>d.wallId===run.id);
-  const horizontal=run.axis==='horizontal',fixed=horizontal?top+run.at*s:left+run.at*s;
-  const intervals=[];let cursor=run.start;
-  const cuts=openings.map(d=>({center:horizontal?d.x:d.y,half:.39})).sort((a,b)=>a.center-b.center);
-  for(const cut of cuts){const a=Math.max(run.start,cut.center-cut.half),z=Math.min(run.end,cut.center+cut.half);if(a>cursor)intervals.push([cursor,a]);cursor=Math.max(cursor,z)}
-  if(cursor<run.end)intervals.push([cursor,run.end]);
-  for(const [a,z] of intervals){
-   const px=horizontal?left+a*s:fixed-s*.08,py=horizontal?fixed-s*.08:top+a*s,ww=horizontal?(z-a)*s:s*.16,hh=horizontal?s*.16:(z-a)*s;
-   ctx.fillStyle='rgba(24,28,23,.32)';ctx.fillRect(px+1*cam.z,py+s*.055,ww,hh);
-   ctx.fillStyle='#55574b';ctx.fillRect(px,py,ww,hh);
-   ctx.fillStyle='#a49a7e';if(horizontal)ctx.fillRect(px,py,ww,Math.max(1.4*cam.z,s*.035));else ctx.fillRect(px,py,Math.max(1.4*cam.z,s*.035),hh);
-   ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
-  }
- }
- for(const d of b.layers?.doors||[]){
-  const dx=left+d.x*s,dy=top+d.y*s,half=s*.39;
-  ctx.fillStyle='#332f27';
-  if(d.orientation==='horizontal'){
-   ctx.fillRect(dx-half-s*.025,dy-s*.105,s*.05,s*.21);ctx.fillRect(dx+half-s*.025,dy-s*.105,s*.05,s*.21);
-   ctx.fillStyle=d.exterior?'#b18d5e':'#96734f';ctx.fillRect(dx-half,dy-s*.055,s*.78,s*.11);
-   ctx.strokeStyle='rgba(231,207,165,.78)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(dx-half,dy-s*.055,s*.78,s*.11);
-   ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(dx+half-s*.13,dy,Math.max(.8,s*.025),0,TAU);ctx.fill();
-  }else{
-   ctx.fillRect(dx-s*.105,dy-half-s*.025,s*.21,s*.05);ctx.fillRect(dx-s*.105,dy+half-s*.025,s*.21,s*.05);
-   ctx.fillStyle=d.exterior?'#b18d5e':'#96734f';ctx.fillRect(dx-s*.055,dy-half,s*.11,s*.78);
-   ctx.strokeStyle='rgba(231,207,165,.78)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(dx-s*.055,dy-half,s*.11,s*.78);
-   ctx.fillStyle='#e0c18a';ctx.beginPath();ctx.arc(dx,dy+half-s*.13,Math.max(.8,s*.025),0,TAU);ctx.fill();
-  }
- }
+ // Structural walls and animated doors are drawn above survivors in drawBuildingStructure().
  drawBuildingFixtures(b,left,top,s);
  // Localized structural wear, not a blanket damage filter.
  if(b.condition<70){
@@ -320,7 +330,8 @@ function draw(){
  // survivors so characters remain fully visible while walking across or beside them.
  drawPlacedAssets(false);
  for(const person of [...world.people].sort((a,b)=>a.y-b.y))drawPerson(person);
- // Walls and doors intentionally remain above survivors to preserve solid boundaries.
+ // Solid building walls and animated door leaves occlude survivors at the boundary.
+ for(const b of world.buildings)drawBuildingStructure(b);
  drawPlacedAssets(true);
  drawFixtureSelection();drawBlueprints();
  if(planMode&&planDrag){const x=Math.min(planDrag.start.x,planDrag.end.x),y=Math.min(planDrag.start.y,planDrag.end.y),fake={x,y,w:Math.abs(planDrag.end.x-planDrag.start.x)+1,h:Math.abs(planDrag.end.y-planDrag.start.y)+1},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.22)','#c4e5ee',1.8)}
@@ -335,7 +346,8 @@ function chooseHQ(){if(!selected||world.headquarters)return;viewMode='world';pla
 function drawArrival(){$('arrival-list').innerHTML=world.people.map(p=>`<div class="arrival-person"><i></i><span>${p.name}</span><small style="margin-left:auto;color:#a9b88a">${p.arrived?'ARRIVED':'TRAVELLING'}</small></div>`).join('')}
 const ROAM_STEP=.25;
 function survivorWalkable(b,x,y){
- const lx=x-b.x,ly=y-b.y;
+ // Building-local coordinates share the exact rendered footprint origin (north-west outer edge).
+ const lx=x-(b.x-.5),ly=y-(b.y-.5);
  if(lx<.28||ly<.28||lx>b.w-.28||ly>b.h-.28)return false;
  for(const wall of b.layers?.walls||[]){
   const horizontal=wall.axis==='horizontal',distance=horizontal?Math.abs(ly-wall.at):Math.abs(lx-wall.at);
@@ -349,7 +361,7 @@ function survivorWalkable(b,x,y){
   if(blocked.some(([x1,y1,x2,y2])=>lx>x1&&lx<x2&&ly>y1&&ly<y2))return false;
  }else{
   const items=b.contents||[];
-  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if((b.removedContents||[]).includes(i))continue;const fx=i%b.w,fy=Math.floor(i/b.w);if(Math.abs(lx-fx)<.34&&Math.abs(ly-fy)<.34)return false}
+  for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){if((b.removedContents||[]).includes(i))continue;const fx=i%b.w,fy=Math.floor(i/b.w);if(Math.abs(lx-(fx+.5))<.34&&Math.abs(ly-(fy+.5))<.34)return false}
  }
  return true;
 }
@@ -358,7 +370,7 @@ function nearestRoamNode(b,x,y){
  const maxX=Math.floor((b.w-.56)/ROAM_STEP),maxY=Math.floor((b.h-.56)/ROAM_STEP);
  let best=null,dist=Infinity;
  for(let iy=0;iy<=maxY;iy++)for(let ix=0;ix<=maxX;ix++){
-  const px=b.x+.28+ix*ROAM_STEP,py=b.y+.28+iy*ROAM_STEP;
+  const px=b.x-.5+.28+ix*ROAM_STEP,py=b.y-.5+.28+iy*ROAM_STEP;
   if(!survivorWalkable(b,px,py))continue;
   const d=(px-x)*(px-x)+(py-y)*(py-y);
   if(d<dist){dist=d;best={ix,iy,x:px,y:py}}
@@ -376,7 +388,7 @@ function findSurvivorPath(b,from,to){
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const ix=cur.ix+dx,iy=cur.iy+dy,nk=roamNodeKey(ix,iy);
    if(came.has(nk))continue;
-   const x=b.x+.28+ix*ROAM_STEP,y=b.y+.28+iy*ROAM_STEP;
+   const x=b.x-.5+.28+ix*ROAM_STEP,y=b.y-.5+.28+iy*ROAM_STEP;
    if(ix<0||iy<0||x>b.x+b.w-.28||y>b.y+b.h-.28||!survivorWalkable(b,x,y))continue;
    const node={ix,iy,x,y};came.set(nk,ck);nodes.set(nk,node);queue.push(node);
   }
@@ -391,7 +403,7 @@ function chooseRoamPath(p,b){
  const candidates=[];
  const nx=Math.max(1,Math.floor((b.w-.56)/ROAM_STEP)),ny=Math.max(1,Math.floor((b.h-.56)/ROAM_STEP));
  for(let iy=0;iy<=ny;iy++)for(let ix=0;ix<=nx;ix++){
-  const x=b.x+.28+ix*ROAM_STEP,y=b.y+.28+iy*ROAM_STEP;
+  const x=b.x-.5+.28+ix*ROAM_STEP,y=b.y-.5+.28+iy*ROAM_STEP;
   if(!survivorWalkable(b,x,y)||Math.hypot(x-p.x,y-p.y)<.8)continue;
   if(others.some(q=>Math.hypot(x-q.x,y-q.y)<.48))continue;
   candidates.push({x,y});
@@ -404,12 +416,76 @@ function chooseRoamPath(p,b){
  }
  p.roamWait=1+Math.random()*2;return false;
 }
+function doorCrossingForStep(from,to){
+ for(const b of world.buildings){
+  for(const d of b.layers?.doors||[]){
+   const line=d.orientation==='vertical'?b.x-.5+d.x:b.y-.5+d.y;
+   const a=d.orientation==='vertical'?from.x:from.y,z=d.orientation==='vertical'?to.x:to.y;
+   if((a-line)*(z-line)>0||Math.abs(z-a)<1e-8)continue;
+   const along=d.orientation==='vertical'?(from.y+to.y)/2-(b.y-.5):(from.x+to.x)/2-(b.x-.5);
+   const center=d.orientation==='vertical'?d.y:d.x;
+   if(Math.abs(along-center)<=.58)return{building:b,door:d,line,axis:d.orientation};
+  }
+ }
+ return null;
+}
+function findDoorById(buildingId,doorId){
+ const b=world.buildings.find(v=>v.id===buildingId);
+ return b?.layers?.doors?.find(d=>d.id===doorId)||null;
+}
+function updateDoorAnimations(dt){
+ for(const b of world.buildings)for(const d of b.layers?.doors||[]){
+  d.openAmount=clamp(d.openAmount||0,0,1);
+  const target=d.targetOpen?1:0,rate=d.targetOpen?4.2:3.2;
+  d.openAmount+=Math.sign(target-d.openAmount)*Math.min(Math.abs(target-d.openAmount),dt*rate);
+ }
+}
+function advanceSurvivor(p,next,dt,speed){
+ if(p.doorPassage){
+  const active=findDoorById(p.doorPassage.buildingId,p.doorPassage.doorId);
+  if(active){
+   active.targetOpen=true;
+   const coord=active.orientation==='vertical'?p.x:p.y,side=Math.sign(coord-p.doorPassage.line);
+   if(side&&side!==p.doorPassage.startSide&&Math.abs(coord-p.doorPassage.line)>.28){
+    active.targetOpen=false;p.doorPassage=null;
+   }
+  }else p.doorPassage=null;
+ }
+ const crossing=doorCrossingForStep(p,next);
+ if(crossing){
+  const same=p.doorPassage&&p.doorPassage.doorId===crossing.door.id&&p.doorPassage.buildingId===crossing.building.id;
+  if(!same){
+   p.doorPassage={buildingId:crossing.building.id,doorId:crossing.door.id,line:crossing.line,axis:crossing.axis,startSide:Math.sign((crossing.axis==='vertical'?p.x:p.y)-crossing.line)||-1};
+   crossing.door.targetOpen=true;p.walking=false;return false;
+  }
+  crossing.door.targetOpen=true;
+  if((crossing.door.openAmount||0)<.96){p.walking=false;return false}
+ }
+ const dx=next.x-p.x,dy=next.y-p.y,dist=Math.hypot(dx,dy);
+ if(dist<.035){p.x=next.x;p.y=next.y;return true}
+ const step=Math.min(dist,dt*speed);p.x+=dx/dist*step;p.y+=dy/dist*step;p.walking=true;p.walkPhase=(p.walkPhase||0)+dt*11;
+ return false;
+}
+function worldEdgeWalkable(from,to){
+ for(const b of world.buildings){
+  for(const wall of b.layers?.walls||[]){
+   const horizontal=wall.axis==='horizontal',line=horizontal?b.y-.5+wall.at:b.x-.5+wall.at;
+   const a=horizontal?from.y:from.x,z=horizontal?to.y:to.x;
+   if((a-line)*(z-line)>0||Math.abs(z-a)<1e-8)continue;
+   const along=horizontal?(from.x+to.x)/2-(b.x-.5):(from.y+to.y)/2-(b.y-.5);
+   if(along<wall.start-.05||along>wall.end+.05)continue;
+   const door=(b.layers?.doorways||[]).find(d=>d.wallId===wall.id&&Math.abs(along-(horizontal?d.x:d.y))<=.58);
+   if(!door)return false;
+  }
+ }
+ return true;
+}
 function worldPath(from,to){
  const sx=Math.max(0,Math.min(world.size-1,Math.round(from.x))),sy=Math.max(0,Math.min(world.size-1,Math.round(from.y)));
  const gx=Math.max(0,Math.min(world.size-1,Math.round(to.x))),gy=Math.max(0,Math.min(world.size-1,Math.round(to.y)));
  const key=(x,y)=>x+','+y,start=key(sx,sy),goal=key(gx,gy),queue=[[sx,sy]],came=new Map([[start,null]]);
  for(let i=0;i<queue.length;i++){const [x,y]=queue[i],k=key(x,y);if(k===goal)break;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;came.set(nk,k);queue.push([nx,ny])}
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nx<0||ny<0||nx>=world.size||ny>=world.size||came.has(nk))continue;const from={x:x+.5,y:y+.5},to={x:nx+.5,y:ny+.5};if(!worldEdgeWalkable(from,to))continue;came.set(nk,k);queue.push([nx,ny])}
  }
  if(!came.has(goal))return[];
  const path=[];let k=goal;while(k!==start&&k){const [x,y]=k.split(',').map(Number);path.push({x:x+.5,y:y+.5});k=came.get(k)}path.reverse();return path;
@@ -454,7 +530,7 @@ function moveBuildTask(p,dt){
  const next=task.path[task.index];if(!next){task.path=[];return true}
  const dx=next.x-p.x,dy=next.y-p.y,d=Math.hypot(dx,dy);
  if(d<.06){p.x=next.x;p.y=next.y;task.index++;return true}
- const step=Math.min(d,dt*.72);p.x+=dx/d*step;p.y+=dy/d*step;p.walking=true;p.walkPhase=(p.walkPhase||0)+dt*11;return true;
+ advanceSurvivor(p,next,dt,.72);return true;
 }
 function assignBuildTask(p){
  if(p.buildTask)return;
@@ -470,12 +546,15 @@ function assignBuildTask(p){
 }
 function update(dt){
  if(!world.headquarters)return;
+ updateDoorAnimations(dt);
  let changed=false;
  for(const p of world.people){
   if(p.arriving&&!p.arrived){
-   p.progress=Math.min(1,p.progress+dt*.18);const t=p.progress;
-   p.x=p.sx+(p.tx-p.sx)*t;p.y=p.sy+(p.ty-p.sy)*t;
-   if(t>=1){p.x=p.tx;p.y=p.ty;p.arrived=true;p.arriving=false;p.home=true;changed=true}
+   const path=p.arrivalPath||[];
+   if(p.arrivalIndex>=path.length){p.arrived=true;p.arriving=false;p.home=true;changed=true;continue}
+   const next=path[p.arrivalIndex],before=p.arrivalIndex;
+   if(advanceSurvivor(p,next,dt,.72)&&p.arrivalIndex===before)p.arrivalIndex++;
+   if(p.arrivalIndex>=path.length){p.arrived=true;p.arriving=false;p.home=true;changed=true}
    continue;
   }
  }
@@ -491,7 +570,7 @@ function update(dt){
   }
   const next=p.roamPath[p.roamIndex],dx=next.x-p.x,dy=next.y-p.y,dist=Math.hypot(dx,dy);
   if(dist<.035){p.x=next.x;p.y=next.y;p.roamIndex++;continue}
-  const step=Math.min(dist,dt*.62);p.x+=dx/dist*step;p.y+=dy/dist*step;p.walking=true;p.walkPhase=(p.walkPhase||0)+dt*11;
+  advanceSurvivor(p,next,dt,.62);
  }
 }
 function loop(ts){const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;update(dt);draw();requestAnimationFrame(loop)}
