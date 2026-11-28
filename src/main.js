@@ -116,8 +116,10 @@ function draw(){
  if(!world||!view.w)return;
  ctx.clearRect(0,0,view.w,view.h);const grad=ctx.createLinearGradient(0,0,0,view.h);grad.addColorStop(0,'#354439');grad.addColorStop(1,'#26362d');ctx.fillStyle=grad;ctx.fillRect(0,0,view.w,view.h);
  for(const row of world.tiles)for(const t of row)drawTile(t);drawWater();
- const objects=[...world.trees.map(o=>({y:o.y+.4,kind:'tree',o})),...world.rocks.map(o=>({y:o.y+.3,kind:'rock',o})),...world.buildings.map(o=>({y:o.y+o.h,kind:'building',o})),...world.people.map(o=>({y:o.y+.5,kind:'person',o}))].sort((a,b)=>a.y-b.y);
- for(const item of objects){if(item.kind==='tree')drawTree(item.o);else if(item.kind==='rock')drawRock(item.o);else if(item.kind==='building')drawBuilding(item.o);else drawPerson(item.o)}
+ const objects=[...world.trees.map(o=>({y:o.y+.4,kind:'tree',o})),...world.rocks.map(o=>({y:o.y+.3,kind:'rock',o})),...world.buildings.map(o=>({y:o.y+o.h,kind:'building',o}))].sort((a,b)=>a.y-b.y);
+ for(const item of objects){if(item.kind==='tree')drawTree(item.o);else if(item.kind==='rock')drawRock(item.o);else drawBuilding(item.o)}
+ // Draw people after building floors so residents remain visible inside roof-hidden structures.
+ for(const person of [...world.people].sort((a,b)=>a.y-b.y))drawPerson(person);
  drawBlueprints();
  if(planMode){const p=toWorld(view.w/2,view.h*.48),gx=Math.round(p.x),gy=Math.round(p.y),fake={x:gx,y:gy,w:3,h:3},c=footprintCorners(fake);poly(c,'rgba(126,188,210,.18)','#a6d7e6',1.5)}
  ctx.fillStyle='rgba(235,224,193,.65)';ctx.font='10px DM Mono';ctx.textAlign='right';ctx.fillText('N ↑',view.w-22,view.h*.46+20);
