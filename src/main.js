@@ -73,9 +73,24 @@ function ensureBuildingLayers(b){
  }
  b.layers={...(b.layers||{}),floor:{material:b.type==='Warehouse'?'concrete':'wood'},walls,doorways,doors:doorways.map(d=>({...d})),fixtures:kept};
 }
+function fixtureWorldBounds(b,f){return{x:b.x-.5+f.x,y:b.y-.5+f.y,w:f.w,h:f.h}}
+function placedAssetWorldBounds(a){return a.kind==='Plant'?{x:a.x,y:a.y-.115,w:.64,h:.67}:{x:a.x,y:a.y-.04,w:.64,h:.52}}
 function drawBuildingFixtures(b,left,top,s){
  if(b.type==='Farmhouse'){ctx.fillStyle='#8c7961';ctx.fillRect(left+s*.30,top+s*2.32,s*1.38,s*.92);ctx.strokeStyle='rgba(220,198,158,.55)';ctx.lineWidth=Math.max(.7,cam.z);ctx.strokeRect(left+s*.35,top+s*2.37,s*1.28,s*.82)}
- for(const f of b.layers?.fixtures||[]){const x=left+s*f.x,y=top+s*f.y,w=s*f.w,h=s*f.h;ctx.fillStyle='rgba(24,27,22,.27)';ctx.beginPath();ctx.ellipse(x+2*cam.z,y+h*.48,w*.58,h*.25,0,0,TAU);ctx.fill();const colors={bed:'#624c3d',stove:'#343b37',sink:'#b8c1b7',table:'#8b6b49',shelf:'#594b39',crate:'#9b7950',sofa:'#6b5949',cabinet:'#71583f',bench:'#80694e',bath:'#777f78'};ctx.fillStyle=colors[f.kind]||'#806c51';ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle='#3f4037';ctx.lineWidth=Math.max(.65,.9*cam.z);ctx.strokeRect(x-w/2,y-h/2,w,h);ctx.fillStyle='rgba(225,199,154,.32)';ctx.fillRect(x-w/2,y-h/2,w,Math.max(1,h*.12));if(f.kind==='bed'){ctx.fillStyle='#c9b99b';ctx.fillRect(x-w*.42,y-h*.38,w*.84,h*.28);ctx.fillStyle='#8f7660';ctx.fillRect(x-w*.42,y-h*.03,w*.84,h*.38);ctx.fillStyle='#e0d2b4';ctx.fillRect(x-w*.35,y-h*.34,w*.25,h*.19)}else if(f.kind==='stove'){ctx.fillStyle='#202925';for(const [dx,dy] of [[-.23,-.2],[.23,-.2],[-.23,.2],[.23,.2]]){ctx.beginPath();ctx.arc(x+dx*w,y+dy*h,Math.max(.8,s*.045),0,TAU);ctx.fill()}}else if(f.kind==='sink'){ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(x,y,w*.23,h*.24,0,0,TAU);ctx.fill()}else if(f.kind==='shelf'||f.kind==='bench'){for(let q=1;q<=2;q++){ctx.strokeStyle='#b39a71';ctx.beginPath();ctx.moveTo(x-w*.44,y-h*.5+q*h/3);ctx.lineTo(x+w*.44,y-h*.5+q*h/3);ctx.stroke()}}else if(f.kind==='sofa'){ctx.fillStyle='#b5a184';ctx.fillRect(x-w*.34,y-h*.30,w*.22,h*.28);ctx.fillRect(x+w*.12,y-h*.30,w*.22,h*.28)}else if(f.kind==='crate'||f.kind==='cabinet'){ctx.strokeStyle='rgba(226,199,151,.55)';ctx.beginPath();ctx.moveTo(x,y-h*.38);ctx.lineTo(x,y+h*.38);ctx.stroke()}else if(f.kind==='bath'){ctx.fillStyle='#b7c1b5';ctx.beginPath();ctx.ellipse(x,y,w*.25,h*.28,0,0,TAU);ctx.fill()}}
+ for(const f of b.layers?.fixtures||[]){
+  // Use the same world-space center and dimensions for rendering, hit-testing and selection.
+  const bounds=fixtureWorldBounds(b,f),p=iso(bounds.x,bounds.y),w=s*bounds.w,h=s*bounds.h,x=p.x,y=p.y;
+  ctx.fillStyle='rgba(24,27,22,.27)';ctx.beginPath();ctx.ellipse(x+2*cam.z,y+h*.48,w*.58,h*.25,0,0,TAU);ctx.fill();
+  const colors={bed:'#624c3d',stove:'#343b37',sink:'#b8c1b7',table:'#8b6b49',shelf:'#594b39',crate:'#9b7950',sofa:'#6b5949',cabinet:'#71583f',bench:'#80694e',bath:'#777f78'};
+  ctx.fillStyle=colors[f.kind]||'#806c51';ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle='#3f4037';ctx.lineWidth=Math.max(.65,.9*cam.z);ctx.strokeRect(x-w/2,y-h/2,w,h);ctx.fillStyle='rgba(225,199,154,.32)';ctx.fillRect(x-w/2,y-h/2,w,Math.max(1,h*.12));
+  if(f.kind==='bed'){ctx.fillStyle='#c9b99b';ctx.fillRect(x-w*.42,y-h*.38,w*.84,h*.28);ctx.fillStyle='#8f7660';ctx.fillRect(x-w*.42,y-h*.03,w*.84,h*.38);ctx.fillStyle='#e0d2b4';ctx.fillRect(x-w*.35,y-h*.34,w*.25,h*.19)}
+  else if(f.kind==='stove'){ctx.fillStyle='#202925';for(const [dx,dy] of [[-.23,-.2],[.23,-.2],[-.23,.2],[.23,.2]]){ctx.beginPath();ctx.arc(x+dx*w,y+dy*h,Math.max(.8,s*.045),0,TAU);ctx.fill()}}
+  else if(f.kind==='sink'){ctx.fillStyle='#60716b';ctx.beginPath();ctx.ellipse(x,y,w*.23,h*.24,0,0,TAU);ctx.fill()}
+  else if(f.kind==='shelf'||f.kind==='bench'){for(let q=1;q<=2;q++){ctx.strokeStyle='#b39a71';ctx.beginPath();ctx.moveTo(x-w*.44,y-h*.5+q*h/3);ctx.lineTo(x+w*.44,y-h*.5+q*h/3);ctx.stroke()}}
+  else if(f.kind==='sofa'){ctx.fillStyle='#b5a184';ctx.fillRect(x-w*.34,y-h*.30,w*.22,h*.28);ctx.fillRect(x+w*.12,y-h*.30,w*.22,h*.28)}
+  else if(f.kind==='crate'||f.kind==='cabinet'){ctx.strokeStyle='rgba(226,199,151,.55)';ctx.beginPath();ctx.moveTo(x,y-h*.38);ctx.lineTo(x,y+h*.38);ctx.stroke()}
+  else if(f.kind==='bath'){ctx.fillStyle='#b7c1b5';ctx.beginPath();ctx.ellipse(x,y,w*.25,h*.28,0,0,TAU);ctx.fill()}
+ }
 }
 
 function project(x,y){return{x:x*26,y:y*26}}
@@ -641,28 +656,29 @@ function fixtureAt(wx,wy){
  for(const b of [...world.buildings].reverse()){
   if(wx<b.x-.5||wx>=b.x+b.w-.5||wy<b.y-.5||wy>=b.y+b.h-.5)continue;
   for(const f of [...(b.layers?.fixtures||[])].reverse()){
-   const cx=b.x-.5+f.x,cy=b.y-.5+f.y,hw=Math.max(.18,f.w*.5),hh=Math.max(.18,f.h*.5);
-   if(Math.abs(wx-cx)<=hw&&Math.abs(wy-cy)<=hh)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds:{x:cx,y:cy,w:hw*2,h:hh*2}};
+   const bounds=fixtureWorldBounds(b,f);
+   if(Math.abs(wx-bounds.x)<=bounds.w/2&&Math.abs(wy-bounds.y)<=bounds.h/2)return{key:b.id+':fixture:'+f.id,name:f.name,building:b,type:'layer-fixture',fixture:f,bounds};
   }
  }
  const assets=[...(world.placedAssets||[]),...world.buildings.flatMap(b=>b.placedAssets||[])];
  for(const a of assets){
   if(a.category==='Floors')continue;
-  // Match the actual rendered furniture rectangle; plants include their taller foliage.
-  const bounds=a.kind==='Plant'?{x:a.x,y:a.y-.115,w:.64,h:.67}:{x:a.x,y:a.y-.04,w:.64,h:.52};
+  const bounds=placedAssetWorldBounds(a);
   if(Math.abs(wx-bounds.x)<=bounds.w/2&&Math.abs(wy-bounds.y)<=bounds.h/2)return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds};
  }
  return null;
 }
 function drawFixtureSelection(){
  if(!selectedFixtureInfo)return;
- const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y),gap=Math.max(.8,1.1*cam.z);
- // Bounds are stored as object centers and dimensions, matching the geometry used to draw each prop.
- const x=p.x-r.w*z/2-gap,y=p.y-r.h*z/2-gap,w=r.w*z+gap*2,h=r.h*z+gap*2;
+ const r=selectedFixtureInfo.bounds,z=26*cam.z,p=iso(r.x,r.y),w=r.w*z,h=r.h*z;
+ // The outline uses the exact same unpadded rectangle as the object's rendered footprint.
+ // Inset each stroke by half its width so its outside edge lands on the visible object edge.
  ctx.save();
- ctx.fillStyle='rgba(238,207,151,.045)';ctx.fillRect(x,y,w,h);
- ctx.strokeStyle='rgba(35,29,21,.82)';ctx.lineWidth=Math.max(2,2.7*cam.z);ctx.strokeRect(x,y,w,h);
- ctx.strokeStyle='#f0d59a';ctx.lineWidth=Math.max(.9,1.15*cam.z);ctx.strokeRect(x,y,w,h);
+ const dark=Math.max(1.4,2.2*cam.z),light=Math.max(.8,1.15*cam.z);
+ ctx.strokeStyle='rgba(25,24,20,.9)';ctx.lineWidth=dark;
+ ctx.strokeRect(p.x-w/2+dark/2,p.y-h/2+dark/2,Math.max(0,w-dark),Math.max(0,h-dark));
+ ctx.strokeStyle='#f0d59a';ctx.lineWidth=light;
+ ctx.strokeRect(p.x-w/2+light/2,p.y-h/2+light/2,Math.max(0,w-light),Math.max(0,h-light));
  ctx.restore();
 }
 function selectInteriorFixture(wx,wy){
