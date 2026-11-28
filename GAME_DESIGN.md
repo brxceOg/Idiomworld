@@ -178,3 +178,7 @@ Full colony AI, complete construction economy, crafting chains, advanced combat,
 - A valid plan displays its footprint and timber/stone requirements in-world.
 - Survivors can harvest trees for timber and rocks for stone, carry those materials to the planned room, and construction work begins only after the requirements are delivered.
 - Interior fixtures are selectable in planning mode and can be dismantled; later construction work should expand this into a full object palette with placement, rotation, removal, and structural wall/door editing.
+
+### Survivor sleep needs — first implementation
+
+Sleep pressure accumulates over waking hours and recovers during sleep. Physical beds provide three staggered eight-hour shifts per in-game day, giving each bed a maximum scheduled capacity of three residents. Residents are assigned to a bed and shift; those beyond available capacity are shown as unassigned and continue accumulating sleep pressure. Sleep behavior uses the existing building-local pathfinding and animated door traversal. The colony-wide Needs dashboard exposes resident sleep state and facility capacity.
