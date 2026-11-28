@@ -233,6 +233,50 @@ function drawBuildingStructure(b){
    ctx.fillStyle='rgba(224,211,178,.25)';if(horizontal)ctx.fillRect(px+2*cam.z,py+s*.045,Math.max(0,ww-4*cam.z),Math.max(.6,.7*cam.z));else ctx.fillRect(px+s*.045,py+2*cam.z,Math.max(.6,.7*cam.z),Math.max(0,hh-4*cam.z));
   }
  }
+ if(showInterior&&b.condition<70){
+  const wx=left+b.w*s-s*.08,wy=top+b.h*s*.54;
+  const damageScale=clamp((70-b.condition)/35,.35,1);
+  ctx.save();
+  // Exposed dark substrate where the plaster has broken away.
+  ctx.fillStyle='#393c34';
+  ctx.beginPath();
+  ctx.moveTo(wx-s*.015,wy-s*.25*damageScale);
+  ctx.lineTo(wx-s*.105,wy-s*.19*damageScale);
+  ctx.lineTo(wx-s*.13,wy-s*.04*damageScale);
+  ctx.lineTo(wx-s*.085,wy+s*.08*damageScale);
+  ctx.lineTo(wx-s*.12,wy+s*.2*damageScale);
+  ctx.lineTo(wx-s*.035,wy+s*.24*damageScale);
+  ctx.closePath();ctx.fill();
+  // Uneven plaster lips catch light around the broken section.
+  ctx.fillStyle='#a99a7c';
+  ctx.beginPath();
+  ctx.moveTo(wx-s*.025,wy-s*.22*damageScale);
+  ctx.lineTo(wx-s*.075,wy-s*.17*damageScale);
+  ctx.lineTo(wx-s*.085,wy-s*.04*damageScale);
+  ctx.lineTo(wx-s*.045,wy+s*.015*damageScale);
+  ctx.lineTo(wx-s*.07,wy+s*.17*damageScale);
+  ctx.lineTo(wx-s*.018,wy+s*.2*damageScale);
+  ctx.closePath();ctx.fill();
+  // Fine cracks branch inward from the damaged plaster.
+  ctx.strokeStyle='rgba(74,59,47,.9)';ctx.lineWidth=Math.max(.7,1.05*cam.z);
+  ctx.beginPath();
+  ctx.moveTo(wx-s*.1,wy-s*.14*damageScale);
+  ctx.lineTo(wx-s*.2,wy-s*.2*damageScale);
+  ctx.lineTo(wx-s*.25,wy-s*.31*damageScale);
+  ctx.moveTo(wx-s*.17,wy-s*.18*damageScale);
+  ctx.lineTo(wx-s*.24,wy-s*.12*damageScale);
+  ctx.lineTo(wx-s*.3,wy-s*.13*damageScale);
+  ctx.moveTo(wx-s*.1,wy+s*.08*damageScale);
+  ctx.lineTo(wx-s*.19,wy+s*.15*damageScale);
+  ctx.lineTo(wx-s*.22,wy+s*.25*damageScale);
+  ctx.stroke();
+  // A restrained scatter of plaster chips and dust sits against the wall.
+  ctx.fillStyle='rgba(190,174,143,.82)';
+  for(const [dx,dy,r] of [[-.13,.28,.025],[-.22,.23,.018],[-.08,.34,.015],[-.29,.29,.012]]){
+   ctx.beginPath();ctx.ellipse(wx+s*dx,wy+s*dy,s*r,s*r*.62,-.35,0,TAU);ctx.fill();
+  }
+  ctx.restore();
+ }
  for(const d of b.layers?.doors||[]){
   if(!showInterior&&!d.exterior)continue;
   const dx=left+d.x*s,dy=top+d.y*s,half=s*.55,open=clamp(d.openAmount||0,0,1),angle=open*Math.PI*.49;
@@ -299,11 +343,9 @@ function drawBuilding(b){
  ctx.restore();
  // Structural walls and animated doors are drawn above survivors in drawBuildingStructure().
  drawBuildingFixtures(b,left,top,s);
- // Localized structural wear, not a blanket damage filter.
- if(b.condition<70){
-  const p=iso(x0+w-1,y0+Math.floor(h/2));ctx.strokeStyle='#9b6b55';ctx.lineWidth=1.7*cam.z;ctx.beginPath();ctx.moveTo(p.x-s*.4,p.y-s*.26);ctx.lineTo(p.x-s*.12,p.y+s*.18);ctx.lineTo(p.x+s*.22,p.y-s*.08);ctx.stroke();
-  ctx.fillStyle='rgba(88,70,54,.5)';ctx.fillRect(p.x-s*.24,p.y+s*.22,s*.35,s*.09);
- }
+ // Structural wear is painted onto the east wall as chipped plaster and a few
+ // hairline cracks, with small fragments at the base — never as a floating symbol.
+
  if(!selectedHere){
   const roof=b.type==='Warehouse'?'#62675c':b.type==='Farmhouse'?'#78634d':'#6e5e50';
   const p=iso(x0,y0),rx=p.x-s/2,ry=p.y-s/2;
