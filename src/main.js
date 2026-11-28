@@ -317,7 +317,6 @@ function drawBuilding(b){
    ctx.fillStyle=bed?'#775b49':shelf?'#584d3e':kitchen?'#555b53':bench?'#80694e':crate?'#8a704c':bath?'#777f78':cabinet?'#6b604c':'#74634e';
    ctx.fillRect(left,top,fw,fh);
    ctx.strokeStyle=bed?'#b99b7a':'#c0a77e';ctx.lineWidth=Math.max(.7,.9*cam.z);ctx.strokeRect(left,top,fw,fh);
-   if((b.removedContents||[]).includes(i))continue;
    if(bed){
     ctx.fillStyle='#d1c3a5';ctx.fillRect(left+fw*.12,top+fh*.1,fw*.76,fh*.28);
     ctx.fillStyle='#a98c70';ctx.fillRect(left+fw*.1,top+fh*.45,fw*.8,fh*.08);
@@ -410,6 +409,7 @@ function survivorWalkable(b,x,y){
   // Keep a modest clearance around the center of generated furniture footprints.
   const items=b.contents||[];
   for(let i=0;i<Math.min(items.length,b.w*b.h-1);i++){
+   if((b.removedContents||[]).includes(i))continue;
    const fx=i%b.w+.5,fy=Math.floor(i/b.w)+.5;
    if(Math.abs(lx-fx)<.27&&Math.abs(ly-fy)<.27)return false;
   }
@@ -567,7 +567,7 @@ function syncModeUI(){
  $('plan-btn').textContent=planMode?'CANCEL PLAN':'＋ PLAN BUILD';$('build-btn').textContent=buildMode?'CLOSE BUILD':'BUILD';
  $('build-drawer').hidden=!buildMode;
  $('map-hint').classList.toggle('plan-mode',planMode);$('map-hint').classList.toggle('build-mode',buildMode);
- $('map-hint').textContent=!world.headquarters?'SCOUT THE RUINS · SELECT A HEADQUARTERS TO BEGIN':planMode?'PLAN BUILD · DRAG ROOMS · TAP FIXTURES TO SELECT / DISMANTLE':buildMode?'BUILD MODE · CHOOSE AN ASSET, THEN TAP A TILE':'COLONY MAP · ROOFS HIDDEN ON SELECTED STRUCTURE';
+ $('map-hint').textContent=!world.headquarters?'SCOUT THE RUINS · SELECT A HEADQUARTERS TO BEGIN':planMode?'PLAN BUILD · DRAG ROOMS · TAP FIXTURES TO SELECT / DISMANTLE':buildMode?'BUILD MODE · TAP INTERIOR OBJECTS TO SELECT / DISMANTLE · TAP AN OPEN TILE TO PLACE':'COLONY MAP · ROOFS HIDDEN ON SELECTED STRUCTURE';
 }
 function enterInterior(){if(!selected)return;viewMode='world';planMode=false;cam.x=-(selected.x+selected.w/2)*26*cam.z;cam.y=-(selected.y+selected.h/2)*26*cam.z+view.h*.04;syncModeUI();draw()}
 function enterWorld(){viewMode='world';planMode=false;syncModeUI();draw()}
@@ -626,7 +626,7 @@ function fixtureAt(wx,wy){
  for(const a of assets){
   if(a.category==='Floors')continue;
   if(Math.abs(wx-a.x)<.43&&Math.abs(wy-a.y)<.43)
-   return{key:'asset:'+a.id,name:a.kind,asset:a,bounds:{x:a.x-.38,y:a.y-.38,w:.76,h:.76}};
+   return{key:'asset:'+a.id,name:a.kind,asset:a,type:'asset',bounds:{x:a.x-.38,y:a.y-.38,w:.76,h:.76}};
  }
  return null;
 }
