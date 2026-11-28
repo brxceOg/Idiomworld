@@ -47,8 +47,8 @@ The settlement contains multiple reclaimable buildings. The player selects one a
 
 Each generated building instance should define:
 - Footprint, interior layout, rooms, and access routes.
-- Connected partition walls, real doorway openings, and a guaranteed exterior entrance door.
-- A seeded chance for interior door leaves to be missing; missing doors remain open and are called out when the building is claimed so the player can add them through Build > Doors.
+- A continuous four-sided exterior wall shell, plus connected interior partition walls that form enclosed rooms.
+- Every exterior entrance and every interior doorway has a correctly aligned, visible door leaf. Door openings are cut into the exact wall segment they belong to; no floating, offset, or missing entrance doors.
 - Structural integrity and damage by component where useful.
 - Roof, walls, floors, doors, and window condition.
 - Existing furniture, fixtures, equipment, and storage.
