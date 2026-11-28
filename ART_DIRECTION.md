@@ -2,7 +2,7 @@
 
 ## Visual identity
 
-AFTERMATH uses an **illustrated, hand-painted isometric 2D** direction. The world should feel weathered, inhabited, and quietly expressive: a place with a past that is being reclaimed imperfectly.
+AFTERMATH uses an **illustrated, hand-painted top-down orthographic 2D** direction. The world should feel weathered, inhabited, and quietly expressive: a place with a past that is being reclaimed imperfectly.
 
 Post-apocalyptic does not mean uniformly grey. Biomes need distinct palettes, vegetation, light, weather, and atmosphere. Ruins should show age and former purpose rather than becoming generic rubble.
 
@@ -12,13 +12,13 @@ Post-apocalyptic does not mean uniformly grey. Biomes need distinct palettes, ve
 - Distinct visual materials: wood, metal, concrete, glass, cloth, soil, and vegetation.
 - Visible history through wear, repairs, abandoned belongings, old signage, and overgrowth.
 - Controlled detail that does not overwhelm selection or movement.
-- Consistent isometric perspective, depth ordering, and light direction.
+- Consistent square-tile orthographic projection, depth ordering, and light direction.
 - Natural variation without losing asset identity.
 - Visual damage must correspond to underlying condition data.
 
-## Isometric presentation
+## Top-down presentation
 
-Use one documented logical grid and projection convention. Collision, placement, and pathfinding use world-grid coordinates; screen projection is a rendering concern. Depth sorting must allow characters and props to pass correctly in front of and behind structures. Building footprints, entrances, and walkable interiors must agree with their logical data.
+Use one documented square-tile logical grid and orthographic projection. Collision, placement, and pathfinding use world-grid coordinates; screen projection is a rendering concern. Depth sorting must allow characters and props to pass correctly in front of and behind structures. Building footprints, entrances, and walkable interiors must agree with their logical data.
 
 Zoom should not distort proportions. Simplify detail at distant zoom levels while preserving recognizable silhouettes.
 
